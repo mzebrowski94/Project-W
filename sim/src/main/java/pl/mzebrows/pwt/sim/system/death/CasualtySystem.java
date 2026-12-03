@@ -1,14 +1,18 @@
 package pl.mzebrows.pwt.sim.system.death;
 
 import com.badlogic.ashley.core.ComponentMapper;
+import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
 import com.badlogic.ashley.systems.IteratingSystem;
+import com.badlogic.ashley.utils.ImmutableArray;
+import com.badlogic.gdx.utils.Array;
 import pl.mzebrows.pwt.sim.Life;
 import pl.mzebrows.pwt.sim.SimConfig;
 import pl.mzebrows.pwt.sim.Spawner;
+import pl.mzebrows.pwt.sim.component.Commander;
 import pl.mzebrows.pwt.sim.component.Dragged;
-import pl.mzebrows.pwt.sim.component.Intent;
+import pl.mzebrows.pwt.sim.component.Returns;
 import pl.mzebrows.pwt.sim.component.Vitality;
 import pl.mzebrows.pwt.sim.def.Ticks;
 import pl.mzebrows.pwt.sim.system.upgrade.Modifiers;
@@ -40,7 +44,8 @@ public final class CasualtySystem extends IteratingSystem {
 
     private static final ComponentMapper<Vitality> VITALITY = ComponentMapper.getFor(Vitality.class);
     private static final ComponentMapper<Dragged> DRAGGED = ComponentMapper.getFor(Dragged.class);
-    private static final ComponentMapper<Intent> INTENT = ComponentMapper.getFor(Intent.class);
+    private static final ComponentMapper<Commander> COMMANDER = ComponentMapper.getFor(Commander.class);
+    private static final ComponentMapper<Returns> RETURNS = ComponentMapper.getFor(Returns.class);
 
     private final Spawner spawner;
     private final Modifiers modifiers;
@@ -50,6 +55,9 @@ public final class CasualtySystem extends IteratingSystem {
     private final int mendSeconds;
     private final float tickSeconds;
 
+    /** The level, whose {@link Returns} says whose redeploy key went down this tick. */
+    private ImmutableArray<Entity> levels = new ImmutableArray<>(new Array<>());
+
     public CasualtySystem(SimConfig config, Spawner spawner, Modifiers modifiers) {
         super(Family.all(Vitality.class).get());
         this.spawner = spawner;
@@ -57,6 +65,12 @@ public final class CasualtySystem extends IteratingSystem {
         this.draggedBleedRate = Math.round(config.casualty().draggedBleedFactor() * Vitality.TICK);
         this.mendSeconds = config.wound().mendSeconds();
         this.tickSeconds = config.tickSeconds();
+    }
+
+    @Override
+    public void addedToEngine(Engine engine) {
+        super.addedToEngine(engine);
+        levels = engine.getEntitiesFor(Family.all(Returns.class).get());
     }
 
     @Override
@@ -78,10 +92,14 @@ public final class CasualtySystem extends IteratingSystem {
     /**
      * Whether he gives up the rest of his bleed-out this tick (G0109): his window is open and his redeploy key went
      * down. He then goes exactly as running out would - the same call, so the throes, the respawn and its cost to the
-     * reserve are the ones a bleed-out leaves. A trooper's window never opens.
+     * reserve are the ones a bleed-out leaves. A trooper's window never opens. The press is his slot's, from
+     * {@link Returns}: the same press confirms his return point (G0131).
      */
-    private static boolean redeploys(Entity entity, Vitality casualty) {
-        return casualty.redeployOpen() && INTENT.has(entity) && INTENT.get(entity).redeployPressed;
+    private boolean redeploys(Entity entity, Vitality casualty) {
+        return casualty.redeployOpen()
+                && COMMANDER.has(entity)
+                && levels.size() > 0
+                && RETURNS.get(levels.first()).confirms(COMMANDER.get(entity).slot);
     }
 
     /**

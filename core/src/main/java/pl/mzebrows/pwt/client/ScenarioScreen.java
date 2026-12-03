@@ -25,6 +25,8 @@ import pl.mzebrows.pwt.client.draw.GraphicConfig;
 import pl.mzebrows.pwt.client.draw.LetterboxViewport;
 import pl.mzebrows.pwt.client.draw.LocalAim;
 import pl.mzebrows.pwt.client.draw.Palette;
+import pl.mzebrows.pwt.client.draw.ReturnArrows;
+import pl.mzebrows.pwt.client.draw.ReturnFraming;
 import pl.mzebrows.pwt.client.draw.TerrainRenderer;
 import pl.mzebrows.pwt.client.draw.WorldRenderer;
 import pl.mzebrows.pwt.client.hud.ActionChips;
@@ -51,15 +53,18 @@ import pl.mzebrows.pwt.client.play.OverlayMode;
 import pl.mzebrows.pwt.client.play.ScenarioPlay;
 import pl.mzebrows.pwt.client.play.ScenarioSession;
 import pl.mzebrows.pwt.map.TileMap;
+import pl.mzebrows.pwt.sim.Life;
 import pl.mzebrows.pwt.sim.PlayerInputs;
 import pl.mzebrows.pwt.sim.Players;
 import pl.mzebrows.pwt.sim.Simulation;
 import pl.mzebrows.pwt.sim.Strength;
 import pl.mzebrows.pwt.sim.component.Commander;
+import pl.mzebrows.pwt.sim.component.Dead;
 import pl.mzebrows.pwt.sim.component.Facing;
 import pl.mzebrows.pwt.sim.component.Focus;
 import pl.mzebrows.pwt.sim.component.Position;
 import pl.mzebrows.pwt.sim.component.PreviousPosition;
+import pl.mzebrows.pwt.sim.component.Returns;
 import pl.mzebrows.pwt.sim.component.Shake;
 import pl.mzebrows.pwt.sim.def.Look;
 import pl.mzebrows.pwt.ui.hud.DispatchKind;
@@ -103,6 +108,7 @@ public final class ScenarioScreen extends ScreenAdapter {
     private static final ComponentMapper<Shake> SHAKE = ComponentMapper.getFor(Shake.class);
     private static final ComponentMapper<Commander> COMMANDER = ComponentMapper.getFor(Commander.class);
     private static final ComponentMapper<Facing> FACING = ComponentMapper.getFor(Facing.class);
+    private static final ComponentMapper<Dead> DEAD = ComponentMapper.getFor(Dead.class);
     private static final Family FOCUSED =
             Family.all(Focus.class, Position.class, PreviousPosition.class).get();
     private static final Family SHAKEN = Family.all(Shake.class, Position.class).get();
@@ -181,6 +187,9 @@ public final class ScenarioScreen extends ScreenAdapter {
     /** Cached: Ashley keeps this view live, so it must not be re-queried per frame. */
     private ImmutableArray<Entity> focused = new ImmutableArray<>(new Array<>());
 
+    /** By slot, whether his commander is on his feet this frame; refilled before the camera is aimed (G0131). */
+    private final boolean[] standing = new boolean[Players.MAX];
+
     /** Every commander, for the pad players' reticles. */
     private ImmutableArray<Entity> commanders = new ImmutableArray<>(new Array<>());
 
@@ -207,6 +216,9 @@ public final class ScenarioScreen extends ScreenAdapter {
     private final Prompts prompts;
 
     private final ActionBrackets brackets;
+
+    /** The arrows either side of each return point a commander here is choosing (G0131); never behind PROMPTS. */
+    private final ReturnArrows returnArrows;
 
     private final ActionChips chips;
 
@@ -267,6 +279,7 @@ public final class ScenarioScreen extends ScreenAdapter {
                 graphicConfig.pickupMark(),
                 readout,
                 localSlot);
+        this.returnArrows = new ReturnArrows(graphicConfig.returnArrows(), palette, localSlot);
         this.chips = new ActionChips(
                 context.hud(), strings, graphicConfig, graphicConfig.layout().metrics(), palette);
         for (int seat = 0; seat < PlayerSeats.SEATS; seat++) {
@@ -509,7 +522,7 @@ public final class ScenarioScreen extends ScreenAdapter {
 
         clearLetterbox();
         terrain.render();
-        renderer.render(play.renderAlpha(), play.cosmeticLead() ? localAim : null, brackets);
+        renderer.render(play.renderAlpha(), play.cosmeticLead() ? localAim : null, brackets, returnArrows);
         OverlayMode mode = play.overlayMode();
         List<String> lines = mode == OverlayMode.OFF
                 ? List.of()
@@ -734,6 +747,7 @@ public final class ScenarioScreen extends ScreenAdapter {
             renderer.bind(current);
             terrain.bind(current.map());
             brackets.bind(current);
+            returnArrows.bind(current);
             chips.bind(current);
             focused = current.engine().getEntitiesFor(FOCUSED);
             shaken = current.engine().getEntitiesFor(SHAKEN);
@@ -751,15 +765,36 @@ public final class ScenarioScreen extends ScreenAdapter {
      */
     private void aimCamera(Simulation world, float delta) {
         float alpha = play.renderAlpha();
+        Returns returns = world.returns();
+        // Who here is on his feet, so a choice of return point takes the view only with nobody else in the fight
+        // (G0131).
+        Arrays.fill(standing, false);
+        for (int i = 0; i < commanders.size(); i++) {
+            Entity commander = commanders.get(i);
+            int slot = COMMANDER.get(commander).slot;
+            if (slot >= 0 && slot < standing.length) {
+                standing[slot] = !Life.down(commander) && !DEAD.has(commander);
+            }
+        }
         camera.begin();
         for (int i = 0; i < focused.size(); i++) {
             Entity entity = focused.get(i);
             if (COMMANDER.has(entity) && !play.local(COMMANDER.get(entity).slot)) {
                 continue;
             }
+            if (COMMANDER.has(entity) && framesPlace(returns, COMMANDER.get(entity).slot)) {
+                // He is choosing, and nobody else here is standing: the view is on where he would come back instead.
+                continue;
+            }
             Position position = POSITION.get(entity);
             PreviousPosition previous = PREVIOUS.get(entity);
             camera.watch(Drawn.x(position, previous, alpha), Drawn.y(position, previous, alpha));
+        }
+        for (int i = 0; i < returns.choices.size; i++) {
+            Returns.Choice choice = returns.choices.get(i);
+            if (framesPlace(returns, choice.slot())) {
+                camera.watch(choice.x(), choice.y());
+            }
         }
         for (int i = 0; i < shaken.size(); i++) {
             Entity entity = shaken.get(i);
@@ -776,5 +811,10 @@ public final class ScenarioScreen extends ScreenAdapter {
             lens.position.set(camera.centreX(), camera.centreY(), 0f);
             lens.update();
         }
+    }
+
+    /** Whether the view is on this slot's return point rather than on him, by {@link #standing} this frame. */
+    private boolean framesPlace(Returns returns, int slot) {
+        return ReturnFraming.framesPlace(slot, returns.choiceOf(slot) != null, standing, localSlot);
     }
 }

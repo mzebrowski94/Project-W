@@ -71,6 +71,7 @@ import pl.mzebrows.pwt.sim.component.Puff;
 import pl.mzebrows.pwt.sim.component.Ranged;
 import pl.mzebrows.pwt.sim.component.Respawning;
 import pl.mzebrows.pwt.sim.component.RespawnsOnDeath;
+import pl.mzebrows.pwt.sim.component.Returns;
 import pl.mzebrows.pwt.sim.component.Sentry;
 import pl.mzebrows.pwt.sim.component.Shake;
 import pl.mzebrows.pwt.sim.component.Shield;
@@ -1134,6 +1135,8 @@ public final class Spawner {
         entity.add(engine.createComponent(Upgrades.class));
         entity.add(engine.createComponent(Drafts.class));
         entity.add(engine.createComponent(Presence.class));
+        // Where each commander down or gone has chosen to come back, and the keys that choose it (G0131).
+        entity.add(engine.createComponent(Returns.class));
         // Which of the armoury deck's cards crates have been dealt, and the crate-size bag (G0056).
         entity.add(engine.createComponent(Armoury.class));
         admit(entity);

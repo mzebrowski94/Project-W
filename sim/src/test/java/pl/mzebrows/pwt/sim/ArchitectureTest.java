@@ -540,7 +540,9 @@ final class ArchitectureTest {
             "Drafts.submitted",
             "Drafts.progress",
             "Presence.away",
-            "Presence.seats");
+            "Presence.seats",
+            "Returns.keys",
+            "Returns.choices");
 
     /**
      * Hit points and damage are whole numbers (G0054). A fraction arises only inside a percentage and is

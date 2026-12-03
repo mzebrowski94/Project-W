@@ -235,6 +235,15 @@ public final class WorldRenderer implements Disposable {
      * ground and under the trees, which still hide what is beneath them (G0072).
      */
     public void render(float alpha, @Nullable LocalAim lead, @Nullable ActionBrackets brackets) {
+        render(alpha, lead, brackets, null);
+    }
+
+    /**
+     * The same, with the return arrows of this machine's commanders choosing where they come back (G0131), drawn last
+     * with the down mark, over the trees.
+     */
+    public void render(
+            float alpha, @Nullable LocalAim lead, @Nullable ActionBrackets brackets, @Nullable ReturnArrows arrows) {
         if (disposed) {
             // Belt and braces. Drawing with a disposed ShapeRenderer writes to freed GL memory and
             // takes the JVM down with an access violation and no stack trace, so this turns the
@@ -437,6 +446,11 @@ public final class WorldRenderer implements Disposable {
         drawRings();
         drawTrees();
         drawDownMarks(alpha);
+        if (arrows != null) {
+            shapes.begin(ShapeRenderer.ShapeType.Filled);
+            arrows.draw(shapes);
+            shapes.end();
+        }
         Gdx.gl.glDisable(GL20.GL_BLEND);
     }
 

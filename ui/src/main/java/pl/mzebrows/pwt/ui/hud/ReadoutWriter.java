@@ -13,6 +13,7 @@ import pl.mzebrows.pwt.sim.Simulation;
 import pl.mzebrows.pwt.sim.component.Action;
 import pl.mzebrows.pwt.sim.component.Appearance;
 import pl.mzebrows.pwt.sim.component.Commander;
+import pl.mzebrows.pwt.sim.component.ControlPoint;
 import pl.mzebrows.pwt.sim.component.Crate;
 import pl.mzebrows.pwt.sim.component.Crew;
 import pl.mzebrows.pwt.sim.component.Invulnerable;
@@ -20,6 +21,7 @@ import pl.mzebrows.pwt.sim.component.Lair;
 import pl.mzebrows.pwt.sim.component.Level;
 import pl.mzebrows.pwt.sim.component.Nest;
 import pl.mzebrows.pwt.sim.component.Respawning;
+import pl.mzebrows.pwt.sim.component.Returns;
 import pl.mzebrows.pwt.sim.component.Site;
 import pl.mzebrows.pwt.sim.component.Tally;
 import pl.mzebrows.pwt.sim.component.Trooper;
@@ -59,6 +61,7 @@ public final class ReadoutWriter {
     private static final ComponentMapper<Site> SITE = ComponentMapper.getFor(Site.class);
     private static final ComponentMapper<Tally> TALLY = ComponentMapper.getFor(Tally.class);
     private static final ComponentMapper<Crate> CRATE = ComponentMapper.getFor(Crate.class);
+    private static final ComponentMapper<ControlPoint> POINT = ComponentMapper.getFor(ControlPoint.class);
 
     /** Once: {@code values()} hands out a new array on every call, and this runs every frame. */
     private static final Objective[] OBJECTIVES = Objective.values();
@@ -66,6 +69,7 @@ public final class ReadoutWriter {
     private static final Family COMMANDERS =
             Family.all(Commander.class, Appearance.class).get();
     private static final Family RESPAWNS = Family.all(Respawning.class).get();
+    private static final Family POINTS = Family.all(ControlPoint.class).get();
     private static final Family SITES = Family.all(Site.class).get();
     private static final Family NESTS = Family.all(Nest.class).get();
     private static final Family TROOPERS = Family.all(Trooper.class).get();
@@ -83,6 +87,7 @@ public final class ReadoutWriter {
     private long serial;
     private ImmutableArray<Entity> commanders = empty();
     private ImmutableArray<Entity> respawns = empty();
+    private ImmutableArray<Entity> points = empty();
     private ImmutableArray<Entity> sites = empty();
     private ImmutableArray<Entity> nests = empty();
     private ImmutableArray<Entity> troopers = empty();
@@ -150,6 +155,29 @@ public final class ReadoutWriter {
                 player.kills = last[0];
                 player.goals = last[1];
                 player.stabilised = last[2];
+            }
+        }
+        returns(world.returns(), out);
+    }
+
+    /** Each slot's return point, as the simulation chose it (G0131): named, never worked out here. */
+    private void returns(Returns returns, Readout out) {
+        for (int i = 0; i < returns.choices.size; i++) {
+            Returns.Choice choice = returns.choices.get(i);
+            if (!inRange(choice.slot())) {
+                continue;
+            }
+            PlayerReadout player = out.player(choice.slot());
+            player.returning = true;
+            player.returnCandidates = choice.candidates();
+            player.returnConfirmed = choice.confirmed();
+            for (int p = 0; p < points.size(); p++) {
+                Entity point = points.get(p);
+                if (choice.point() != Handles.NOBODY && Handles.of(point) == choice.point()) {
+                    player.returnOrder = POINT.get(point).takenOrder;
+                    player.returnHolds = POINT.get(point).holdsAfterwards;
+                    break;
+                }
             }
         }
     }
@@ -316,6 +344,7 @@ public final class ReadoutWriter {
         serial++;
         commanders = world.engine().getEntitiesFor(COMMANDERS);
         respawns = world.engine().getEntitiesFor(RESPAWNS);
+        points = world.engine().getEntitiesFor(POINTS);
         sites = world.engine().getEntitiesFor(SITES);
         nests = world.engine().getEntitiesFor(NESTS);
         troopers = world.engine().getEntitiesFor(TROOPERS);

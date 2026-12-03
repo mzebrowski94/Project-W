@@ -70,6 +70,15 @@ public final class BottomBarPainter {
     private final String rollCall;
     private final String[] redeploy = new String[Players.MAX];
     private final int[] redeployTenths = new int[Players.MAX];
+    private final String returnStart;
+    private final String returnPoint;
+    private final String returnHold;
+    private final String returnArrows;
+
+    /** By slot, the return point's line as last shown and what it said, so it is built only when it changes (G0131). */
+    private final String[] returnShown = new String[Players.MAX];
+
+    private final int[] returnKey = new int[Players.MAX];
     private final int[][] tallyShown = new int[Players.MAX][3];
     private final String[][] tallyText = new String[Players.MAX][3];
     private final Color dimAlert;
@@ -112,6 +121,12 @@ public final class BottomBarPainter {
         this.redeployTemplate = strings.get("ui.hud.redeploy");
         this.noReserve = strings.get("ui.hud.noReserve");
         this.recall = strings.get("ui.hud.recall");
+        this.returnStart = strings.get("ui.hud.returnStart");
+        this.returnPoint = strings.get("ui.hud.returnPoint");
+        this.returnHold = strings.get("ui.hud.returnHold");
+        this.returnArrows = strings.get("ui.hud.returnArrows");
+        Arrays.fill(returnShown, "");
+        Arrays.fill(returnKey, -1);
         this.aboard = strings.get("ui.hud.aboard");
         this.overheat = strings.get("ui.hud.overheat");
         this.detonate = strings.get("ui.hud.detonate");
@@ -238,7 +253,10 @@ public final class BottomBarPainter {
         }
 
         row -= line;
-        if (player.posture == Posture.STANDING || player.posture == Posture.ABOARD) {
+        if (player.returning) {
+            // Where he would come back (G0131): his own screen may be on the fight, so the place is said here.
+            hud.text(returnText(slot, player), textX, row, own);
+        } else if (player.posture == Posture.STANDING || player.posture == Posture.ABOARD) {
             hud.text(weapons.getOrDefault(player.weapon, ""), textX, row, text);
             int heatX = textX + (weaponColumns + 1) * UiFont.ADVANCE;
             int heatRight =
@@ -469,7 +487,28 @@ public final class BottomBarPainter {
         if (player.posture == Posture.RESPAWNING && player.respawnRecalled) {
             return recall;
         }
-        return redeployIn(slot, player.posture == Posture.RESPAWNING ? player.respawnSeconds : -1f);
+        // Nothing left to count while he waits for his own press (G0131): REDEPLOY alone, as in his throes.
+        return redeployIn(
+                slot, player.posture == Posture.RESPAWNING && player.respawnSeconds > 0f ? player.respawnSeconds : -1f);
+    }
+
+    /**
+     * His return point (G0131): {@code START} for the spawn area, {@code POINT n} for the n-th point taken, {@code HOLD}
+     * for one that holds afterwards - between arrows while he can still step it. Built only when it changes.
+     */
+    private String returnText(int slot, PlayerReadout player) {
+        boolean arrows = player.returnCandidates > 1 && !player.returnConfirmed;
+        int key = ((player.returnHolds ? 0 : player.returnOrder + 1) << 1) | (arrows ? 1 : 0);
+        if (key != returnKey[slot]) {
+            returnKey[slot] = key;
+            String place = player.returnHolds
+                    ? returnHold
+                    : player.returnOrder == 0
+                            ? returnStart
+                            : returnPoint.replace("{0}", String.valueOf(player.returnOrder));
+            returnShown[slot] = arrows ? returnArrows.replace("{0}", place) : place;
+        }
+        return returnShown[slot];
     }
 
     /** {@code REDEPLOY} and these seconds - none when negative - formatted only when the tenth changes. */

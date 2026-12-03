@@ -14,6 +14,9 @@ import pl.mzebrows.pwt.sim.def.PickupKind;
  * system that consumes it, so holding two keys is not faster than holding one. {@code aimX}/{@code
  * aimY} is a point in the world, not a direction, because the device only knows where the pointer
  * is; turning that into a facing is the simulation's job (G0002).
+ *
+ * <p>The redeploy key is not here: it is the slot's, kept on {@link Returns}, because the return point it confirms
+ * outlives the man (G0131).
  */
 public final class Intent implements Component, Pool.Poolable {
 
@@ -57,16 +60,6 @@ public final class Intent implements Component, Pool.Poolable {
      */
     public boolean dashPressed;
 
-    /** Whether the redeploy input is held this tick (G0109). */
-    public boolean redeploying;
-
-    /**
-     * Whether the redeploy input went down this tick: held now and not held the tick before. Only a press counts, so a
-     * key held from before his window opened - or from before he went down - redeploys nobody until it is let go and
-     * pressed again. Derived as {@link #firePressed} is.
-     */
-    public boolean redeployPressed;
-
     /**
      * The squad order given this tick, or null.
      *
@@ -98,7 +91,6 @@ public final class Intent implements Component, Pool.Poolable {
             boolean newActing,
             boolean newDragging,
             boolean newDashing,
-            boolean newRedeploying,
             @Nullable Order newOrder) {
         this.moveX = newMoveX;
         this.moveY = newMoveY;
@@ -112,8 +104,6 @@ public final class Intent implements Component, Pool.Poolable {
         this.dragging = newDragging;
         this.dashPressed = newDashing && !this.dashing;
         this.dashing = newDashing;
-        this.redeployPressed = newRedeploying && !this.redeploying;
-        this.redeploying = newRedeploying;
         this.order = newOrder;
         this.crateTake = null;
         this.crateClose = false;
@@ -141,8 +131,6 @@ public final class Intent implements Component, Pool.Poolable {
         dragging = false;
         dashing = false;
         dashPressed = false;
-        redeploying = false;
-        redeployPressed = false;
         order = null;
         crateTake = null;
         crateClose = false;

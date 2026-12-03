@@ -20,6 +20,7 @@ import pl.mzebrows.pwt.sim.component.Dash;
 import pl.mzebrows.pwt.sim.component.Gripped;
 import pl.mzebrows.pwt.sim.component.Invulnerable;
 import pl.mzebrows.pwt.sim.component.Respawning;
+import pl.mzebrows.pwt.sim.component.Returns;
 import pl.mzebrows.pwt.sim.component.Site;
 import pl.mzebrows.pwt.sim.component.Stunned;
 import pl.mzebrows.pwt.sim.component.Tally;
@@ -286,6 +287,36 @@ class ReadoutWriterTest {
         appearance.redeployOpen = true;
 
         assertThat(fill(new ReadoutWriter(), world).player(0).redeployOpen).isTrue();
+    }
+
+    /** His return point as the simulation chose it (G0131): which place, how many he can step through, and whether it is locked. */
+    @Test
+    void carriesWhereHeHasChosenToComeBack() {
+        Simulation world = world();
+        Entity point = world.spawnControlPoint(60f, 40f);
+        ControlPoint taken = point.getComponent(ControlPoint.class);
+        taken.captured = true;
+        taken.takenOrder = 2;
+        Entity hold = world.spawnControlPoint(80f, 40f);
+        hold.getComponent(ControlPoint.class).holdAfterwards(0f);
+        hold.getComponent(ControlPoint.class).captured = true;
+        world.spawnCommander(40f, 40f, 0);
+
+        assertThat(fill(new ReadoutWriter(), world).player(0).returning).isFalse();
+
+        world.returns().choose(new Returns.Choice(0, Handles.of(point), 60f, 40f, 3, false));
+        world.returns().choose(new Returns.Choice(1, Handles.NOBODY, 10f, 50f, 3, true));
+        world.returns().choose(new Returns.Choice(2, Handles.of(hold), 80f, 40f, 3, false));
+        Readout readout = fill(new ReadoutWriter(), world);
+
+        assertThat(readout.player(0).returning).isTrue();
+        assertThat(readout.player(0).returnOrder).isEqualTo(2);
+        assertThat(readout.player(0).returnHolds).isFalse();
+        assertThat(readout.player(0).returnCandidates).isEqualTo(3);
+        assertThat(readout.player(0).returnConfirmed).isFalse();
+        assertThat(readout.player(1).returnOrder).isZero();
+        assertThat(readout.player(1).returnConfirmed).isTrue();
+        assertThat(readout.player(2).returnHolds).isTrue();
     }
 
     @Test
