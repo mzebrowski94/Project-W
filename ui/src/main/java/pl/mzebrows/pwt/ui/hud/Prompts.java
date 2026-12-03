@@ -10,7 +10,8 @@ import pl.mzebrows.pwt.sim.def.ActionKind;
  * The one **prompt** each commander played on this machine is shown, chosen once a frame from the {@link
  * Readout} (G0098): the strike while he is pinned - an ant's pin, never a leech's cling - else what the action
  * key would do, else his upgrade for a few seconds after he earns one; while he is down, redeploy once his window is
- * open (G0109), and nothing else. What it says, whether it is a hold and how
+ * open (G0109), and nothing else - and while he chooses where he comes back, down or gone, redeploy at that place rather
+ * than over him (G0131), until he has confirmed it. What it says, whether it is a hold and how
  * far through, and what it is drawn over - by handle, the simulation's own choice of subject; nothing here looks
  * for one.
  *
@@ -25,6 +26,9 @@ public final class Prompts {
     private final PromptKind[] kinds = new PromptKind[SLOTS];
     private final ActionKind[] actions = new ActionKind[SLOTS];
     private final long[] anchors = new long[SLOTS];
+    private final boolean[] placed = new boolean[SLOTS];
+    private final float[] placeX = new float[SLOTS];
+    private final float[] placeY = new float[SLOTS];
     private final float[] fills = new float[SLOTS];
     private final int[] stacks = new int[SLOTS];
     private final int[] drafts = new int[SLOTS];
@@ -76,6 +80,20 @@ public final class Prompts {
     /** The handle of what the prompt is drawn over: the subject, or the commander himself. */
     public long anchor(int slot) {
         return anchors[slot];
+    }
+
+    /** Whether the prompt is drawn over a place - his return point (G0131) - rather than over a thing. */
+    public boolean placed(int slot) {
+        return placed[slot];
+    }
+
+    /** Where that place is, in world units, while {@link #placed}. */
+    public float placeX(int slot) {
+        return placeX[slot];
+    }
+
+    public float placeY(int slot) {
+        return placeY[slot];
     }
 
     /**
@@ -163,8 +181,17 @@ public final class Prompts {
         kinds[slot] = PromptKind.NONE;
         actions[slot] = ActionKind.NONE;
         anchors[slot] = Handles.NOBODY;
+        placed[slot] = false;
         fills[slot] = 0f;
         if (!local) {
+            return;
+        }
+        if (player.returning && !player.returnConfirmed) {
+            // Choosing where he comes back: redeploy is what confirms it, prompted where the view has gone (G0131).
+            set(slot, PromptKind.REDEPLOY, player.self);
+            placed[slot] = true;
+            placeX[slot] = player.returnX;
+            placeY[slot] = player.returnY;
             return;
         }
         if (player.posture == Posture.CASUALTY) {
@@ -194,13 +221,21 @@ public final class Prompts {
         anchors[slot] = anchor;
     }
 
+    /** Whether two slots' prompts are over one thing, or at one place. */
+    private boolean sameAnchor(int one, int other) {
+        if (placed[one] || placed[other]) {
+            return placed[one] && placed[other] && placeX[one] == placeX[other] && placeY[one] == placeY[other];
+        }
+        return anchors[one] == anchors[other];
+    }
+
     /** Lowest slot nearest the anchor: each counts the lower slots prompting over the same thing. */
     private void stack() {
         for (int slot = 0; slot < SLOTS; slot++) {
             int below = 0;
             if (kinds[slot] != PromptKind.NONE) {
                 for (int lower = 0; lower < slot; lower++) {
-                    if (kinds[lower] != PromptKind.NONE && anchors[lower] == anchors[slot]) {
+                    if (kinds[lower] != PromptKind.NONE && sameAnchor(lower, slot)) {
                         below++;
                     }
                 }

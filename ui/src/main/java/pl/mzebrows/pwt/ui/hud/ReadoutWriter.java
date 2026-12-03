@@ -171,6 +171,8 @@ public final class ReadoutWriter {
             player.returning = true;
             player.returnCandidates = choice.candidates();
             player.returnConfirmed = choice.confirmed();
+            player.returnX = choice.x();
+            player.returnY = choice.y();
             for (int p = 0; p < points.size(); p++) {
                 Entity point = points.get(p);
                 if (choice.point() != Handles.NOBODY && Handles.of(point) == choice.point()) {

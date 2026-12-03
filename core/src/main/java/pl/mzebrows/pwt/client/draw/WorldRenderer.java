@@ -448,7 +448,7 @@ public final class WorldRenderer implements Disposable {
         drawDownMarks(alpha);
         if (arrows != null) {
             shapes.begin(ShapeRenderer.ShapeType.Filled);
-            arrows.draw(shapes);
+            arrows.draw(shapes, pulseSeconds, motionScale);
             shapes.end();
         }
         Gdx.gl.glDisable(GL20.GL_BLEND);

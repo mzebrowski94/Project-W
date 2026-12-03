@@ -10,8 +10,13 @@ package pl.mzebrows.pwt.client.draw;
  * @param size how far each arrow's arms reach back from its point, along and across, in world units
  * @param stroke how thick an arm is, in world units; less than the arm is long
  * @param alpha how opaque the arrows are, in {@code [0, 1]}
+ * @param pulseHz how many times a second they beat while he chooses, at most {@link GraphicConfig#MAX_PULSE_HZ}; zero
+ *     holds them still
+ * @param swing how far outward, in world units, each arrow is pushed at the top of a beat
+ * @param light how far towards white his colour goes at the top of a beat, in {@code [0, 1]}
  */
-public record ReturnArrowMark(float gap, float size, float stroke, float alpha) {
+public record ReturnArrowMark(
+        float gap, float size, float stroke, float alpha, float pulseHz, float swing, float light) {
 
     public ReturnArrowMark {
         if (gap <= 0f || size <= 0f) {
@@ -23,6 +28,31 @@ public record ReturnArrowMark(float gap, float size, float stroke, float alpha) 
         if (alpha <= 0f || alpha > 1f) {
             throw new IllegalArgumentException("return arrows' alpha must be in (0, 1], was " + alpha);
         }
+        if (!(pulseHz >= 0f && pulseHz <= GraphicConfig.MAX_PULSE_HZ)) {
+            throw new IllegalArgumentException(
+                    "return arrows may beat at most " + GraphicConfig.MAX_PULSE_HZ + " times a second, not " + pulseHz);
+        }
+        if (!(swing >= 0f && swing < gap)) {
+            throw new IllegalArgumentException("return arrows' swing must be in [0, gap), was " + swing);
+        }
+        if (!(light >= 0f && light <= 1f)) {
+            throw new IllegalArgumentException("return arrows' light must be in [0, 1], was " + light);
+        }
+    }
+
+    /** How far into a beat they are this many seconds in, in {@code [0, 1]}: a sine from rest, so it eases. */
+    private float beatAt(float seconds) {
+        return 0.5f - 0.5f * (float) Math.cos(seconds * pulseHz * 2f * Math.PI);
+    }
+
+    /** How far outward each arrow is pushed, in world units; none when motion is held still ({@code motionScale} 0). */
+    public float swingAt(float seconds, float motionScale) {
+        return swing * Math.max(0f, motionScale) * beatAt(seconds);
+    }
+
+    /** How far towards white his colour is, in {@code [0, light]}: in step with the swing, and kept with motion off. */
+    public float lightAt(float seconds) {
+        return light * beatAt(seconds);
     }
 
     /** How far from the middle an arrow's point is, east-west: past its arms, away from the place. */

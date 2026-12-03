@@ -47,6 +47,8 @@ class ReturnTest {
 
     private static final float EAST_POINT = 80f;
 
+    private static final float MIDDLE_POINT = 60f;
+
     private static final float ROW = 50f;
 
     private static final CommanderInput PRESSING = CommanderInput.IDLE.redeploying(true);
@@ -120,14 +122,16 @@ class ReturnTest {
         assertThat(simulation.returns().choiceOf(0).point()).isEqualTo(Handles.of(south));
     }
 
-    /** West to east: the spawn area, then the two points by where they stand, and round again. */
+    /** West to east by where the points stand, and round again. */
     @Test
     void stepsWestToEastAndWrapsRound() {
         Simulation simulation = new Simulation(config());
         Entity east = simulation.spawnControlPoint(EAST_POINT, ROW);
         Entity west = simulation.spawnControlPoint(WEST_POINT, ROW);
+        Entity middle = simulation.spawnControlPoint(MIDDLE_POINT, ROW + 20f);
         take(east, 1);
         take(west, 2);
+        take(middle, 3);
         Entity commander = simulation.spawnCommander(EAST_POINT, ROW + 5f);
 
         putDown(commander);
@@ -136,11 +140,11 @@ class ReturnTest {
         assertThat(simulation.returns().choiceOf(0).candidates()).isEqualTo(3);
 
         press(simulation, RIGHT);
-        assertThat(simulation.returns().choiceOf(0).point()).isEqualTo(Handles.NOBODY);
-        press(simulation, RIGHT);
         assertThat(simulation.returns().choiceOf(0).point()).isEqualTo(Handles.of(west));
+        press(simulation, RIGHT);
+        assertThat(simulation.returns().choiceOf(0).point()).isEqualTo(Handles.of(middle));
         press(simulation, LEFT);
-        assertThat(simulation.returns().choiceOf(0).point()).isEqualTo(Handles.NOBODY);
+        assertThat(simulation.returns().choiceOf(0).point()).isEqualTo(Handles.of(west));
         press(simulation, LEFT);
         assertThat(simulation.returns().choiceOf(0).point()).isEqualTo(Handles.of(east));
     }
@@ -150,6 +154,7 @@ class ReturnTest {
     void stepsOnlyOnAPressOfHisMove() {
         Simulation simulation = new Simulation(config());
         take(simulation.spawnControlPoint(WEST_POINT, ROW), 1);
+        take(simulation.spawnControlPoint(EAST_POINT, ROW), 2);
         Entity commander = simulation.spawnCommander(WEST_POINT, ROW);
         float lean = config().commander().returnStep() * 0.5f;
 
@@ -166,6 +171,57 @@ class ReturnTest {
         assertThat(simulation.returns().choiceOf(0).point()).isEqualTo(first);
     }
 
+    /** Where the side started is where he comes back while it has taken nothing, and the one place he can. */
+    @Test
+    void offersTheSpawnAreaOnlyWhileNoPointIsTaken() {
+        Simulation simulation = new Simulation(config());
+        simulation.spawnControlPoint(WEST_POINT, ROW);
+        Entity commander = simulation.spawnCommander(WEST_POINT, ROW);
+
+        putDown(commander);
+        steps(simulation, INTO_WINDOW);
+        press(simulation, RIGHT);
+
+        assertThat(simulation.returns().choiceOf(0).point()).isEqualTo(Handles.NOBODY);
+        assertThat(simulation.returns().choiceOf(0).candidates()).isEqualTo(1);
+    }
+
+    /** Once a point is taken the spawn area is no longer offered, though it is nearer where he lies. */
+    @Test
+    void neverOffersTheSpawnAreaOnceAPointIsTaken() {
+        Simulation simulation = new Simulation(config());
+        Entity far = simulation.spawnControlPoint(EAST_POINT, ROW);
+        take(far, 1);
+        Entity commander = simulation.spawnCommander(WEST_POINT - 25f, ROW);
+
+        putDown(commander);
+        steps(simulation, INTO_WINDOW);
+        assertThat(simulation.returns().choiceOf(0).point()).isEqualTo(Handles.of(far));
+
+        press(simulation, LEFT);
+        press(simulation, RIGHT);
+        assertThat(simulation.returns().choiceOf(0).point()).isEqualTo(Handles.of(far));
+        assertThat(simulation.returns().choiceOf(0).candidates()).isEqualTo(1);
+    }
+
+    /** A point taken while he is choosing the spawn area strikes it off: his choice moves to the point nearest it. */
+    @Test
+    void movesHisChoiceOffTheSpawnAreaOnceAPointIsTaken() {
+        Simulation simulation = new Simulation(config());
+        Entity point = simulation.spawnControlPoint(EAST_POINT, ROW);
+        Entity commander = simulation.spawnCommander(WEST_POINT, ROW);
+
+        putDown(commander);
+        steps(simulation, INTO_WINDOW);
+        assertThat(simulation.returns().choiceOf(0).point()).isEqualTo(Handles.NOBODY);
+
+        take(point, 1);
+        simulation.step();
+
+        assertThat(simulation.returns().choiceOf(0).point()).isEqualTo(Handles.of(point));
+        assertThat(simulation.returns().choiceOf(0).x()).isEqualTo(EAST_POINT);
+    }
+
     /** A finale's hold, once taken, is somewhere he may come back - never the rally point (G0061) - and nothing untaken is. */
     @Test
     void offersEveryTakenPointHeldAfterwardsIncluded() {
@@ -180,7 +236,7 @@ class ReturnTest {
         putDown(commander);
         steps(simulation, INTO_WINDOW);
 
-        assertThat(simulation.returns().choiceOf(0).candidates()).isEqualTo(3);
+        assertThat(simulation.returns().choiceOf(0).candidates()).isEqualTo(2);
         assertThat(simulation.returns().choiceOf(0).point()).isEqualTo(Handles.of(hold));
     }
 
@@ -252,8 +308,7 @@ class ReturnTest {
         assertThat(count(simulation, Commander.class)).isZero();
         assertThat(simulation.returns().choiceOf(0)).isNotNull();
 
-        // Still choosing while he waits: west to the spawn area, and west again round to the point.
-        press(simulation, LEFT);
+        // Still choosing while he waits: the one point taken, so a step goes round to it again.
         press(simulation, LEFT);
         simulation.step(PRESSING);
         steps(simulation, 2);

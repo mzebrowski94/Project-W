@@ -314,6 +314,8 @@ class ReadoutWriterTest {
         assertThat(readout.player(0).returnHolds).isFalse();
         assertThat(readout.player(0).returnCandidates).isEqualTo(3);
         assertThat(readout.player(0).returnConfirmed).isFalse();
+        assertThat(readout.player(0).returnX).isEqualTo(60f);
+        assertThat(readout.player(0).returnY).isEqualTo(40f);
         assertThat(readout.player(1).returnOrder).isZero();
         assertThat(readout.player(1).returnConfirmed).isTrue();
         assertThat(readout.player(2).returnHolds).isTrue();

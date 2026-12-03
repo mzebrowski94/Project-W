@@ -120,6 +120,8 @@ final class ClientArchitectureTest {
             CLIENT + ".draw.ActionMark",
             // How high the down mark stands over a man who is down, which the redeploy prompt sits above (G0109).
             CLIENT + ".draw.DownMark",
+            // How far the return arrows reach round a return point, which the redeploy prompt there sits above (G0131).
+            CLIENT + ".draw.ReturnArrowMark",
             // How much of the dev overlay is on, which lays the top bar out.
             CLIENT + ".play.OverlayMode",
             // The one way to read a config file.

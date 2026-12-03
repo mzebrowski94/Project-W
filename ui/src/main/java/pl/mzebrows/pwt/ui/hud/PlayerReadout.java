@@ -96,6 +96,11 @@ public final class PlayerReadout {
 
     public boolean returnConfirmed;
 
+    /** Where his return point stands, in world units: where its prompt and arrows go (G0131). */
+    public float returnX;
+
+    public float returnY;
+
     /** Which of the commander's colours he wears. */
     public int variant;
 
@@ -185,6 +190,8 @@ public final class PlayerReadout {
         returnHolds = false;
         returnCandidates = 0;
         returnConfirmed = false;
+        returnX = 0f;
+        returnY = 0f;
         variant = 0;
         action = ActionKind.NONE;
         subject = Handles.NOBODY;
@@ -228,6 +235,8 @@ public final class PlayerReadout {
         returnHolds = other.returnHolds;
         returnCandidates = other.returnCandidates;
         returnConfirmed = other.returnConfirmed;
+        returnX = other.returnX;
+        returnY = other.returnY;
         variant = other.variant;
         action = other.action;
         subject = other.subject;

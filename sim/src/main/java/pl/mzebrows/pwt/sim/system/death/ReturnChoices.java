@@ -22,7 +22,8 @@ import pl.mzebrows.pwt.sim.system.query.ReturnPoints;
  * and dropped. The one writer of {@link Returns#choices}.
  *
  * <p>Nothing for the first part of his bleed-out. His choice opens when his redeploy window does (G0109) - or as he
- * dies, for a man killed outright or finished before it - on the candidate nearest where he lies. A press of his move's
+ * dies, for a man killed outright or finished before it - on the candidate nearest where he lies. A choice of the spawn
+ * area that a point taken meanwhile has struck off moves to the point nearest it, unless he had confirmed it. A press of his move's
  * horizontal steps it west or east ({@link ReturnPoints#next}); his redeploy press confirms it, and a confirmed place is
  * locked. On his feet - stabilised by a friend, or back - the choice is dropped.
  *
@@ -89,7 +90,7 @@ final class ReturnChoices {
             return;
         }
         Position at = POSITION.get(commander);
-        long nearest = ReturnPoints.nearest(points, config, map, at.x, at.y);
+        long nearest = ReturnPoints.nearest(points, at.x, at.y);
         returns.choose(choice(slot, nearest, ReturnPoints.count(points), false));
     }
 
@@ -99,6 +100,10 @@ final class ReturnChoices {
             return choice.candidates() == candidates ? choice : withCandidates(choice, candidates);
         }
         long point = choice.point();
+        if (!ReturnPoints.offered(points, point)) {
+            // The spawn area, once a point is taken, is no longer somewhere to come back: the point nearest it is.
+            point = ReturnPoints.nearest(points, choice.x(), choice.y());
+        }
         int step = returns.stepOf(choice.slot());
         if (step != 0) {
             point = ReturnPoints.next(points, config, map, point, step);

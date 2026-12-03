@@ -42,18 +42,27 @@ public final class ReturnArrows {
         return local.test(choice.slot()) && !choice.confirmed() && choice.candidates() > 1;
     }
 
-    /** Draws every arrow, inside a filled shape pass. */
-    void draw(ShapeRenderer shapes) {
+    /**
+     * Draws every arrow, inside a filled shape pass, beating outward and brighter in step so the eye finds them.
+     *
+     * @param seconds the client's pulse clock
+     * @param motionScale how much they may move; zero holds them in place, still beating in colour
+     */
+    void draw(ShapeRenderer shapes, float seconds, float motionScale) {
+        float swing = mark.swingAt(seconds, motionScale);
+        float light = mark.lightAt(seconds);
         for (int i = 0; i < returns.choices.size; i++) {
             Returns.Choice choice = returns.choices.get(i);
             if (!shows(choice, local)) {
                 continue;
             }
             scratch.set(palette.colorFor(Look.COMMANDER, choice.slot()));
-            scratch.a *= mark.alpha();
+            float a = scratch.a * mark.alpha();
+            scratch.lerp(Color.WHITE, light);
+            scratch.a = a;
             shapes.setColor(scratch);
-            arrow(shapes, choice.x() - mark.tail(), choice.y(), -1f);
-            arrow(shapes, choice.x() + mark.tail(), choice.y(), 1f);
+            arrow(shapes, choice.x() - mark.tail() - swing, choice.y(), -1f);
+            arrow(shapes, choice.x() + mark.tail() + swing, choice.y(), 1f);
         }
     }
 

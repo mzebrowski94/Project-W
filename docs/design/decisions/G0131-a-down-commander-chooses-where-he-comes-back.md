@@ -8,11 +8,15 @@ without a press; what the view does while he is down or gone; anything new over 
 **Enforced by.** `ReturnTest` - `.choosesNothingForTheFirstPartOfHisBleedOut`, `.opensHisChoiceWhenHisWindowOpens`,
 `.choosesTheCandidateNearestWhereHeLies`, `.breaksATieByTheOrderThePointsWereTaken`,
 `.stepsWestToEastAndWrapsRound`, `.stepsOnlyOnAPressOfHisMove`, `.offersEveryTakenPointHeldAfterwardsIncluded`,
+`.offersTheSpawnAreaOnlyWhileNoPointIsTaken`, `.neverOffersTheSpawnAreaOnceAPointIsTaken`,
+`.movesHisChoiceOffTheSpawnAreaOnceAPointIsTaken`,
 `.dropsHisChoiceWhenAFriendStabilisesHim`, `.bringsHimBackAtThePlaceHeChose`, `.locksThePlaceHeConfirmed`,
 `.waitsForHisPressOnceHisBleedOutHasRunOut`, `.countsAPressInsideHisWindowAsConsent`,
 `.bringsHimBackOnTheOldTimingWithAutoRespawn`, `.opensAChoiceForACommanderKilledOutright`,
 `.keepsMusteringAtTheRallyPoint`, `.stillLosesTheLevelWithHimWaitingUnconfirmed`, `.carriesTheChoiceInASnapshot`;
-`ReturnFramingTest`; `ReadoutWriterTest.carriesWhereHeHasChosenToComeBack`; `GraphicConfigTest.drawsTheReturnArrows`.
+`ReturnFramingTest`; `ReadoutWriterTest.carriesWhereHeHasChosenToComeBack`; `GraphicConfigTest.drawsTheReturnArrows`;
+`ReturnArrowsTest`; `PromptsTest.promptsRedeployAtHisReturnPointWhileHeChooses`, `.promptsRedeployAtHisReturnPointWhileHeWaitsToComeBack`,
+`.promptsNothingOnceHeHasConfirmedWhereHeComesBack`, `.stacksThePromptsAtOneReturnPointLowestSlotFirst`.
 
 **Settled with Mateusz, 2026-12-03** (the feature ticket); the points under *Provisional* are the implementer's, taken
 in an AFK run.
@@ -28,9 +32,11 @@ but once taken it is a commander's candidate. **Amends G0109** - a commander ble
   (G0109) his **choice** opens: the view goes to his return point and he may change it. A friend who stabilises him
   drops the choice and the view goes back to him. A commander killed outright, or finished on the ground before his
   window, has his choice opened as he dies.
-- **The candidates** are the spawn area and every captured control point, one that holds afterwards included.
-  Mainframes and relics are not control points and are not candidates. **The default** is the candidate nearest,
-  crow-flies, to where he lies, a tie going to the point taken first - the spawn area before any point.
+- **The candidates** are every captured control point, one that holds afterwards included; the spawn area only while
+  no point is taken, and then it is the one candidate (amended with Mateusz, 2026-12-03: the start is the default at
+  the beginning, never an option once ground is held). A point taken while the spawn area is his unconfirmed choice
+  moves it to the nearest point. Mainframes and relics are not control points and are not candidates. **The default**
+  is the candidate nearest, crow-flies, to where he lies, a tie going to the point taken first.
 - **Left and right** step through the candidates ordered west to east, wrapping round: a press edge of the horizontal
   part of his move input (`A`/`D`, the arrows, the left stick past `sim.commander.returnStep`). He cannot walk while
   down, and the held byte is full (G0109), so it costs no button.
@@ -46,7 +52,12 @@ but once taken it is a commander's candidate. **Amends G0109** - a commander ble
 - **The view on a shared screen**: one camera frames every local commander (pillar 4). It goes to his return point only
   while no other commander at his machine is on his feet; otherwise it stays on the fight and his panel shows the place.
 - **The arrows** `<` and `>` either side of his return point, in his colour, on his own machine only, while he can still
-  change it and there is more than one candidate. Not behind the PROMPTS switch: without them he cannot choose.
+  change it and there is more than one candidate. Not behind the PROMPTS switch: without them he cannot choose. They
+  beat while he chooses - pushed outward and lit towards white in step (`graphic.returnArrows.pulseHz`, `.swing`,
+  `.light`); with motion off only the colour beats.
+- **The redeploy prompt** stands at his return point, above the arrows, while he chooses and has not confirmed - down
+  or gone - since that is where he is looking. Behind the PROMPTS switch as every prompt is (the arrows carry the
+  choice without it).
 
 **Provisional, for review (AFK run).**
 
@@ -58,7 +69,11 @@ but once taken it is a commander's candidate. **Amends G0109** - a commander ble
 - **One press edge for the redeploy key.** The key's press edge moved from `Intent` to `Returns`, read by
   `CasualtySystem` and the choice alike, because the choice outlives the body that held the intent.
 - **The stick's threshold**, `sim.commander.returnStep` 0.5: the press edge is the lean crossing it.
-- **Ties west to east** fall to the order taken, the spawn area first.
+- **Ties west to east** fall to the order taken.
+- **A confirmed spawn area stays locked** when a point is taken afterwards: he chose it while it was offered.
+- **The prompt goes back over him** while his return point is out of view and he still has a body; gone, with the
+  place out of view, there is none - the view goes there unless a friend at his machine stands, and then his panel
+  carries it.
 - **The panel shows the place whenever he is choosing**, under his status, `< START >`, `< POINT 2 >` (the second point
   taken) or `< HOLD >` (one that holds afterwards), on every machine - not only when the view is elsewhere. *Turned
   down:* showing it only when this machine's camera is elsewhere - the bar is the same for every player on every machine,

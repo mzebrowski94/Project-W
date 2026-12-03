@@ -84,6 +84,8 @@ class GraphicConfigTest {
         assertThat(arrows.tail()).isGreaterThan(arrows.gap());
         assertThat(arrows.stroke()).isLessThan(arrows.size());
         assertThat(arrows.alpha()).isGreaterThan(0.5f);
+        assertThat(arrows.pulseHz()).isPositive();
+        assertThat(arrows.swing()).isPositive().isLessThan(arrows.gap());
     }
 
     /** A dash's thrusters are seen while it runs and die away over the tail; its puff grows and is seen (G0107). */

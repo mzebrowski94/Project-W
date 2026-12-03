@@ -15,6 +15,7 @@ import pl.mzebrows.pwt.client.draw.DownMark;
 import pl.mzebrows.pwt.client.draw.Drawn;
 import pl.mzebrows.pwt.client.draw.GraphicConfig;
 import pl.mzebrows.pwt.client.draw.Palette;
+import pl.mzebrows.pwt.client.draw.ReturnArrowMark;
 import pl.mzebrows.pwt.sim.Handles;
 import pl.mzebrows.pwt.sim.Players;
 import pl.mzebrows.pwt.sim.Simulation;
@@ -38,7 +39,8 @@ import pl.mzebrows.pwt.ui.layout.ScreenLayout;
  * Each local commander's **prompt** (G0098), on the UI canvas above what it is about: the key in his device's words
  * and the verb - {@code [E] OPEN}, {@code HOLD [E] STABILISE}, {@code HOLD [E] DOWNLOAD} and then {@code DECRYPTING…}
  * while he works it (G0111), {@code [C] UPGRADE x2}, {@code [F] REDEPLOY} over his
- * down mark (G0109), filling as the work is done - on a see-through backing
+ * down mark (G0109) - or, while he chooses where he comes back, over that place between its arrows (G0131) - filling as
+ * the work is done - on a see-through backing
  * that thins while an alien body is under it, so the fight shows through. Leaving a gun is smaller and dim. With more
  * than one player in the game each is framed in its player's colour; several on one thing stack, lowest slot
  * nearest it. Neutral text, never red over the view (section 10).
@@ -63,6 +65,7 @@ public final class ActionChips {
     private final Palette palette;
     private final ActionMark mark;
     private final DownMark downMark;
+    private final ReturnArrowMark returnArrows;
     private final Color backing;
     private final Color text;
     private final Color dim;
@@ -97,6 +100,7 @@ public final class ActionChips {
         this.palette = palette;
         this.mark = graphic.action();
         this.downMark = graphic.downMark();
+        this.returnArrows = graphic.returnArrows();
         this.backing = graphic.hud().color().bar();
         this.text = graphic.hud().color().text();
         this.dim = graphic.hud().color().textDim();
@@ -142,7 +146,17 @@ public final class ActionChips {
             @Nullable
             Entity anchor =
                     kind == PromptKind.NONE || key == null ? null : Handles.resolve(handled, prompts.anchor(slot));
-            if (key == null || anchor == null || !above(anchor, kind, alpha, viewport, layout)) {
+            // At his return point while that is in view; over him otherwise, while there is a him (G0131).
+            boolean shown = key != null
+                    && kind != PromptKind.NONE
+                    && ((prompts.placed(slot)
+                                    && at(
+                                            prompts.placeX(slot),
+                                            prompts.placeY(slot) + returnArrows.size() + mark.gap(),
+                                            viewport,
+                                            layout))
+                            || (anchor != null && above(anchor, kind, alpha, viewport, layout)));
+            if (key == null || !shown) {
                 fade.step(slot, false, delta);
                 continue;
             }
@@ -182,7 +196,8 @@ public final class ActionChips {
                         palette.colorFor(Look.COMMANDER, readout.player(slot).variant));
             }
             if (prompts.hold(slot)) {
-                float done = DOOR.has(anchor) ? DOOR.get(anchor).progress() : prompts.fill(slot);
+                float done =
+                        anchor != null && DOOR.has(anchor) ? DOOR.get(anchor).progress() : prompts.fill(slot);
                 hud.fill(x, y, Math.round(width * Math.min(1f, Math.max(0f, done))), 1, fill);
             }
             hud.text(line, x + pad + 1, y + height - pad, minor ? dim : text);
@@ -209,8 +224,13 @@ public final class ActionChips {
         } else {
             return false;
         }
-        anchorX = point.x;
-        anchorY = point.y;
+        return at(point.x, point.y, viewport, layout);
+    }
+
+    /** Puts {@link #point} on the canvas at this world point, and says whether that is inside the view at all. */
+    private boolean at(float worldX, float worldY, Viewport viewport, ScreenLayout layout) {
+        anchorX = worldX;
+        anchorY = worldY;
         point.set(anchorX + 1f, anchorY);
         viewport.project(point);
         float unitRight = point.x;

@@ -12,41 +12,42 @@ import pl.mzebrows.pwt.sim.component.ControlPoint;
 import pl.mzebrows.pwt.sim.component.Position;
 
 /**
- * Where a commander may come back - the candidates for his <strong>return point</strong> (G0131): the spawn area, and
- * every control point taken, one that holds afterwards included. A mainframe or a relic is a site, not a control point,
- * and is never one. A candidate is named by its point's handle, {@link Handles#NOBODY} for the spawn area.
+ * Where a commander may come back - the candidates for his <strong>return point</strong> (G0131): every control point
+ * taken, one that holds afterwards included; the spawn area only while none is, and then it is the one candidate. A
+ * mainframe or a relic is a site, not a control point, and is never one. A candidate is named by its point's handle,
+ * {@link Handles#NOBODY} for the spawn area.
  *
- * <p>Ordered west to east by where each stands, a tie to the one taken first - the spawn area before any point, as it
- * was held from the start. Pure functions of the points and the config, over a handful of points, nothing allocated but
- * the {@link TileRect} an area is.
+ * <p>Ordered west to east by where each stands, a tie to the one taken first. Pure functions of the points and the
+ * config, over a handful of points, nothing allocated but the {@link TileRect} an area is.
  */
 public final class ReturnPoints {
 
     private static final ComponentMapper<ControlPoint> POINT = ComponentMapper.getFor(ControlPoint.class);
     private static final ComponentMapper<Position> POSITION = ComponentMapper.getFor(Position.class);
 
-    /** The spawn area's place in the order things were taken: before every point. */
-    private static final int SPAWN_ORDER = 0;
-
     private ReturnPoints() {}
 
-    /** How many candidates there are: the spawn area and every point taken. */
+    /** How many candidates there are: every point taken, or the spawn area alone while none is. */
     public static int count(ImmutableArray<Entity> points) {
-        int count = 1;
+        int count = 0;
         for (int i = 0; i < points.size(); i++) {
             if (POINT.get(points.get(i)).captured) {
                 count++;
             }
         }
-        return count;
+        return Math.max(1, count);
     }
 
-    /** The candidate nearest this place, crow-flies; a tie to the one taken first. */
-    public static long nearest(ImmutableArray<Entity> points, SimConfig config, TileMap map, float x, float y) {
-        TileRect spawn = config.spawn().on(map);
+    /** Whether this names a candidate now: a point taken, or the spawn area while no point is. */
+    public static boolean offered(ImmutableArray<Entity> points, long candidate) {
+        return candidate == Handles.NOBODY ? !anyTaken(points) : find(points, candidate) != null;
+    }
+
+    /** The candidate nearest this place, crow-flies; a tie to the one taken first. The spawn area while none is taken. */
+    public static long nearest(ImmutableArray<Entity> points, float x, float y) {
         long best = Handles.NOBODY;
-        float bestDistance = squared(spawn.centreX(map) - x, spawn.centreY(map) - y);
-        int bestOrder = SPAWN_ORDER;
+        float bestDistance = Float.MAX_VALUE;
+        int bestOrder = Integer.MAX_VALUE;
         for (int i = 0; i < points.size(); i++) {
             Entity entity = points.get(i);
             ControlPoint point = POINT.get(entity);
@@ -65,30 +66,22 @@ public final class ReturnPoints {
     }
 
     /**
-     * The candidate after this one going east ({@code direction} 1) or west (-1), wrapping round. A candidate that is no
-     * longer one - which cannot happen while capture is one way - is read as the spawn area.
+     * The candidate after this one going east ({@code direction} 1) or west (-1), wrapping round. From the spawn area -
+     * or from anything that is not a taken point - it starts at the spawn area's place; with no point taken it stays on
+     * the spawn area, the one candidate.
      */
     public static long next(ImmutableArray<Entity> points, SimConfig config, TileMap map, long current, int direction) {
-        TileRect spawn = config.spawn().on(map);
-        float spawnX = spawn.centreX(map);
         Entity at = find(points, current);
-        float fromX = at == null ? spawnX : POSITION.get(at).x;
-        int fromOrder = at == null ? SPAWN_ORDER : POINT.get(at).takenOrder;
+        float fromX = at == null ? config.spawn().on(map).centreX(map) : POSITION.get(at).x;
+        int fromOrder = at == null ? 0 : POINT.get(at).takenOrder;
 
         // The nearest past it the way he pressed, and the furthest back the other way, to wrap to.
-        long ahead = current;
+        long ahead = Handles.NOBODY;
         float aheadX = 0f;
         int aheadOrder = 0;
-        boolean found = false;
         long wrap = Handles.NOBODY;
-        float wrapX = spawnX;
-        int wrapOrder = SPAWN_ORDER;
-        if (before(fromX, fromOrder, spawnX, SPAWN_ORDER, direction)) {
-            ahead = Handles.NOBODY;
-            aheadX = spawnX;
-            aheadOrder = SPAWN_ORDER;
-            found = true;
-        }
+        float wrapX = 0f;
+        int wrapOrder = 0;
         for (int i = 0; i < points.size(); i++) {
             Entity entity = points.get(i);
             ControlPoint point = POINT.get(entity);
@@ -97,19 +90,18 @@ public final class ReturnPoints {
             }
             float x = POSITION.get(entity).x;
             if (before(fromX, fromOrder, x, point.takenOrder, direction)
-                    && (!found || before(x, point.takenOrder, aheadX, aheadOrder, direction))) {
+                    && (ahead == Handles.NOBODY || before(x, point.takenOrder, aheadX, aheadOrder, direction))) {
                 ahead = Handles.of(entity);
                 aheadX = x;
                 aheadOrder = point.takenOrder;
-                found = true;
             }
-            if (before(x, point.takenOrder, wrapX, wrapOrder, direction)) {
+            if (wrap == Handles.NOBODY || before(x, point.takenOrder, wrapX, wrapOrder, direction)) {
                 wrap = Handles.of(entity);
                 wrapX = x;
                 wrapOrder = point.takenOrder;
             }
         }
-        return found ? ahead : wrap;
+        return ahead != Handles.NOBODY ? ahead : wrap;
     }
 
     /** Whether {@code (x, order)} comes before {@code (otherX, otherOrder)} going this way. */
@@ -118,6 +110,15 @@ public final class ReturnPoints {
             return direction > 0 ? x < otherX : x > otherX;
         }
         return direction > 0 ? order < otherOrder : order > otherOrder;
+    }
+
+    private static boolean anyTaken(ImmutableArray<Entity> points) {
+        for (int i = 0; i < points.size(); i++) {
+            if (POINT.get(points.get(i)).captured) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** The tiles a commander who chose this candidate is put down in. Allocates the rectangle. */
