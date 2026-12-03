@@ -1,6 +1,6 @@
 # G0109: A down commander may redeploy, and the down mark is the one red mark over the view
 
-**Status.** accepted
+**Status.** amended by G0131: bled out with no press, he waits for one unless `sim.commander.autoRespawn`
 
 **Trigger.** How long a commander lies down; letting him give up on being reached; a key that does something while he
 is down; a mark over a man who is down; anything red over the view; another held button on the wire.

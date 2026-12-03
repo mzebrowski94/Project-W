@@ -19,6 +19,7 @@ import pl.mzebrows.pwt.sim.component.Lair;
 import pl.mzebrows.pwt.sim.component.Level;
 import pl.mzebrows.pwt.sim.component.Position;
 import pl.mzebrows.pwt.sim.component.Presence;
+import pl.mzebrows.pwt.sim.component.Returns;
 import pl.mzebrows.pwt.sim.component.Tally;
 import pl.mzebrows.pwt.sim.component.Thrower;
 import pl.mzebrows.pwt.sim.component.Waves;
@@ -125,6 +126,7 @@ public final class Simulation {
     private static final ComponentMapper<Position> POSITION = ComponentMapper.getFor(Position.class);
     private static final ComponentMapper<Commander> COMMANDER = ComponentMapper.getFor(Commander.class);
     private static final ComponentMapper<Presence> PRESENCE = ComponentMapper.getFor(Presence.class);
+    private static final ComponentMapper<Returns> RETURNS = ComponentMapper.getFor(Returns.class);
 
     private final SimConfig config;
     private final TileMap map;
@@ -391,6 +393,14 @@ public final class Simulation {
             }
         }
         picks.submit(inputs);
+        // Every slot's, whether or not he has a man on the field: a return point is chosen down and gone (G0131).
+        Returns returns = RETURNS.get(levels.first());
+        float lean = config.commander().returnStep();
+        for (int slot = 0; slot < inputs.capacity(); slot++) {
+            CommanderInput input = inputs.get(slot);
+            int side = input.moveX() >= lean ? 1 : input.moveX() <= -lean ? -1 : 0;
+            returns.press(slot, side, input.redeploying());
+        }
         Level level = level();
         if (inputs.switchesInvulnerability()) {
             level.commandersInvulnerable = inputs.invulnerable();
@@ -413,7 +423,6 @@ public final class Simulation {
                             input.acting(),
                             input.dragging(),
                             input.dashing(),
-                            input.redeploying(),
                             inputs.orderOf(COMMANDER.get(commander).slot))
                     .crate(
                             inputs.crateTakeOf(COMMANDER.get(commander).slot),
@@ -426,6 +435,11 @@ public final class Simulation {
         solid.derive(doors);
         engine.update(config.tickSeconds());
         level.tick++;
+    }
+
+    /** Each slot's choice of return point (G0131), for the interface to frame and mark - never to write. */
+    public Returns returns() {
+        return RETURNS.get(levels.first());
     }
 
     /** The drafts waiting and what is held, read-only, for the interface (ADR 0017). */

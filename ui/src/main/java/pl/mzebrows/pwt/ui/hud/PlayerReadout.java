@@ -81,6 +81,26 @@ public final class PlayerReadout {
     /** Paid for by recalling a trooper (G0121) rather than from the reserve: says {@code RECALL} while he waits. */
     public boolean respawnRecalled;
 
+    /**
+     * Whether he is choosing where he comes back - his return point (G0131) - and which: the spawn area ({@link
+     * #returnOrder} zero) or the point taken that many-th, and whether that point holds afterwards. How many places he
+     * can step through, and whether he has confirmed, which locks it. All the simulation's; nothing chosen here.
+     */
+    public boolean returning;
+
+    public int returnOrder;
+
+    public boolean returnHolds;
+
+    public int returnCandidates;
+
+    public boolean returnConfirmed;
+
+    /** Where his return point stands, in world units: where its prompt and arrows go (G0131). */
+    public float returnX;
+
+    public float returnY;
+
     /** Which of the commander's colours he wears. */
     public int variant;
 
@@ -165,6 +185,13 @@ public final class PlayerReadout {
         respawnSeconds = 0f;
         respawnWaiting = false;
         respawnRecalled = false;
+        returning = false;
+        returnOrder = 0;
+        returnHolds = false;
+        returnCandidates = 0;
+        returnConfirmed = false;
+        returnX = 0f;
+        returnY = 0f;
         variant = 0;
         action = ActionKind.NONE;
         subject = Handles.NOBODY;
@@ -203,6 +230,13 @@ public final class PlayerReadout {
         respawnSeconds = other.respawnSeconds;
         respawnWaiting = other.respawnWaiting;
         respawnRecalled = other.respawnRecalled;
+        returning = other.returning;
+        returnOrder = other.returnOrder;
+        returnHolds = other.returnHolds;
+        returnCandidates = other.returnCandidates;
+        returnConfirmed = other.returnConfirmed;
+        returnX = other.returnX;
+        returnY = other.returnY;
         variant = other.variant;
         action = other.action;
         subject = other.subject;

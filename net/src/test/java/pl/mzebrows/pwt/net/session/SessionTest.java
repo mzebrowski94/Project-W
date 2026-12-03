@@ -982,7 +982,7 @@ class SessionTest {
             assertThat(late.session.state()).isEqualTo(PeerSession.State.PLAYING);
             assertThat(late.session.slotOf(0)).isEqualTo(2);
             session.agreedHash();
-            assertThat(commanders(late)).isEqualTo(3);
+            assertThat(inTheGame(late)).isEqualTo(3);
         }
     }
 
@@ -1084,6 +1084,19 @@ class SessionTest {
             assertThat(early.session.note()).isEqualTo("MJGF-6ABCD");
             assertThat(late.session.note()).as("a machine that arrives is told").isEqualTo("MJGF-6ABCD");
         }
+    }
+
+    /**
+     * The players with a man on the field or one on his way back. Nobody presses for a commander who falls in these runs,
+     * and without that press he waits (G0131), so the field alone undercounts the game.
+     */
+    private static int inTheGame(Machine machine) {
+        return commanders(machine)
+                + SessionHarness.world(machine)
+                        .engine()
+                        .getEntitiesFor(Family.all(pl.mzebrows.pwt.sim.component.Respawning.class)
+                                .get())
+                        .size();
     }
 
     private static int commanders(Machine machine) {

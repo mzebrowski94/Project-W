@@ -23,9 +23,11 @@ import pl.mzebrows.pwt.sim.component.Level;
 import pl.mzebrows.pwt.sim.component.Position;
 import pl.mzebrows.pwt.sim.component.Respawning;
 import pl.mzebrows.pwt.sim.component.RespawnsOnDeath;
+import pl.mzebrows.pwt.sim.component.Returns;
 import pl.mzebrows.pwt.sim.component.Shield;
 import pl.mzebrows.pwt.sim.component.Trooper;
 import pl.mzebrows.pwt.sim.system.query.RallyPoint;
+import pl.mzebrows.pwt.sim.system.query.ReturnPoints;
 
 /**
  * A death reaction, the countdown it starts, and what it costs (G0055).
@@ -42,9 +44,10 @@ import pl.mzebrows.pwt.sim.system.query.RallyPoint;
  * first. With nobody to recall it waits. With every commander out, every ticket waiting on an empty reserve and no
  * trooper on his feet the level is lost, and stays lost.
  *
- * <p><strong>Where</strong> is the rally point on the tick he returns ({@link RallyPoint}): the spawn
- * area until a point is taken, the point taken last after that - never beside a friend who is still
- * standing, which was the rule before the reserve (G0055 amends G0023).
+ * <p><strong>Where</strong> is the return point he chose (G0131, amending G0055) - the spawn area or a point taken,
+ * chosen and confirmed through {@link ReturnChoices} - and never beside a friend who is still standing, which was the
+ * rule before the reserve (G0055 amends G0023). <strong>Whether</strong> waits on his consent: with
+ * {@code autoRespawn} off, a ticket whose throes and delay are over waits, still paid for, until he confirms.
  *
  * <p>The countdown lives on a ticket entity of its own because the unit holding it is about to stop
  * existing. Keeping the dead unit around in a half-alive state instead would mean every family in
@@ -59,11 +62,13 @@ public final class RespawnSystem extends EntitySystem {
     private static final ComponentMapper<Level> LEVEL = ComponentMapper.getFor(Level.class);
     private static final ComponentMapper<Position> POSITION = ComponentMapper.getFor(Position.class);
     private static final ComponentMapper<Dead> DEAD = ComponentMapper.getFor(Dead.class);
+    private static final ComponentMapper<Returns> RETURNS = ComponentMapper.getFor(Returns.class);
 
     private final SimConfig config;
     private final TileMap map;
     private final Spawner spawner;
     private final Rng rng;
+    private final ReturnChoices choices;
 
     private ImmutableArray<Entity> dying = new ImmutableArray<>(new Array<>());
     private ImmutableArray<Entity> pending = new ImmutableArray<>(new Array<>());
@@ -77,6 +82,7 @@ public final class RespawnSystem extends EntitySystem {
         this.map = map;
         this.spawner = spawner;
         this.rng = rng;
+        this.choices = new ReturnChoices(config, map);
     }
 
     @Override
@@ -92,6 +98,7 @@ public final class RespawnSystem extends EntitySystem {
                 Family.all(ControlPoint.class, Position.class).get());
         troopers = engine.getEntitiesFor(
                 Family.all(Trooper.class, Position.class).exclude(Dead.class).get());
+        choices.addedToEngine(engine);
     }
 
     @Override
@@ -102,8 +109,10 @@ public final class RespawnSystem extends EntitySystem {
         }
         Level level = LEVEL.get(levels.first());
         payTickets(level);
-        closeExpiredTickets();
+        closeExpiredTickets(RETURNS.get(levels.first()));
         judge(level);
+        // Last, so the place he came back at this tick is read before his choice is dropped (G0131).
+        choices.update();
     }
 
     /** Runs once per death: the unit is marked dead now and reaped at the end of this same tick. */
@@ -203,18 +212,30 @@ public final class RespawnSystem extends EntitySystem {
         return false;
     }
 
-    private void closeExpiredTickets() {
+    /**
+     * Counts every paid ticket down, and brings back each one that has run out - once he has said so, unless
+     * {@code autoRespawn} (G0131). One that has run out and waits for him holds at nothing left.
+     */
+    private void closeExpiredTickets(Returns returns) {
         for (int i = pending.size() - 1; i >= 0; i--) {
             Entity ticket = pending.get(i);
             Respawning respawning = PENDING.get(ticket);
             if (!respawning.paid) {
                 continue;
             }
-            respawning.remainingTicks--;
+            if (respawning.remainingTicks > 0) {
+                respawning.remainingTicks--;
+            }
             if (respawning.remainingTicks > 0) {
                 continue;
             }
-            Entity commander = bringBack(respawning.slot);
+            if (!config.commander().autoRespawn() && !returns.confirmed(respawning.slot)) {
+                continue;
+            }
+            Entity commander = bringBack(respawning.slot, returns);
+            // Dropped now: the man just spawned joins the engine after this update, so the choice would outlive him a
+            // tick.
+            returns.drop(respawning.slot);
             // Behind a shield that breaks at the first hit or runs out, whichever is first (G0053).
             SHIELD.get(commander).raiseFor(respawning.shieldTicks);
             spawner.markDead(ticket);
@@ -222,11 +243,15 @@ public final class RespawnSystem extends EntitySystem {
     }
 
     /**
-     * Puts him down at the rally point, jittered inside its tiles (G0009); at its middle if nowhere in
-     * it will take him. Allocates, once per return.
+     * Puts him down at his return point (G0131) - the rally point if he has none, which only a world built round a
+     * commander already gone can leave him - jittered inside its tiles (G0009); at its middle if nowhere in it will take
+     * him. Allocates, once per return.
      */
-    private Entity bringBack(int slot) {
-        TileRect area = RallyPoint.area(points, config, map);
+    private Entity bringBack(int slot, Returns returns) {
+        Returns.Choice choice = returns.choiceOf(slot);
+        TileRect area = choice == null
+                ? RallyPoint.area(points, config, map)
+                : ReturnPoints.area(points, config, map, choice.point());
         float radius = config.commander().radius();
         Scatter scatter = new Scatter(map, rng, radius, radius);
         Entity[] placed = new Entity[1];

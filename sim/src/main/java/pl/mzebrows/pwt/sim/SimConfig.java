@@ -627,6 +627,10 @@ public record SimConfig(
      *     leash
      * @param weapon the gun he spawns and comes back with: the sidearm, in every level but the proving
      *     ground (G0060). A better gun is found on the field and lost on death (pillar 3)
+     * @param autoRespawn whether he comes back once his throes and delay are over without having confirmed his return
+     *     point (G0131); off, he waits for his redeploy press, and a press inside his window is that press
+     * @param returnStep how far his move must lean, in {@code (0, 1]}, for a press of it to step his return point
+     *     (G0131); a key leans all the way
      * @param dash his short burst along the way he is moving (G0107)
      */
     @With
@@ -641,6 +645,8 @@ public record SimConfig(
             float respawnShieldSeconds,
             float leashRadius,
             WeaponKind weapon,
+            boolean autoRespawn,
+            float returnStep,
             DashConfig dash) {
         public CommanderConfig {
             Require.positive("commander radius", radius);
@@ -656,6 +662,9 @@ public record SimConfig(
             Require.notNegative("commander respawnDelaySeconds", respawnDelaySeconds);
             Require.notNegative("commander respawnShieldSeconds", respawnShieldSeconds);
             Require.notNegative("commander leashRadius", leashRadius);
+            if (!(returnStep > 0f && returnStep <= 1f)) {
+                throw new IllegalArgumentException("commander returnStep must be in (0, 1], was " + returnStep);
+            }
         }
     }
 

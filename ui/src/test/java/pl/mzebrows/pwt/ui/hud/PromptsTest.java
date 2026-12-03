@@ -267,6 +267,63 @@ class PromptsTest {
         assertThat(prompts.hold(0)).isFalse();
     }
 
+    /** Choosing where he comes back, the redeploy prompt is at that place - where his view has gone - not over him (G0131). */
+    @Test
+    void promptsRedeployAtHisReturnPointWhileHeChooses() {
+        PlayerReadout player = standing(0, 10L);
+        player.posture = Posture.CASUALTY;
+        player.redeployOpen = true;
+        choosing(player, 60f, 40f);
+
+        prompts.update(readout, EVERYBODY, FRAME);
+
+        assertThat(prompts.kind(0)).isEqualTo(PromptKind.REDEPLOY);
+        assertThat(prompts.placed(0)).isTrue();
+        assertThat(prompts.placeX(0)).isEqualTo(60f);
+        assertThat(prompts.placeY(0)).isEqualTo(40f);
+    }
+
+    /** Gone, and waiting on his own press, he is still prompted at the place: the one thing left to do. */
+    @Test
+    void promptsRedeployAtHisReturnPointWhileHeWaitsToComeBack() {
+        PlayerReadout player = standing(0, 10L);
+        player.posture = Posture.RESPAWNING;
+        choosing(player, 60f, 40f);
+
+        prompts.update(readout, EVERYBODY, FRAME);
+
+        assertThat(prompts.kind(0)).isEqualTo(PromptKind.REDEPLOY);
+        assertThat(prompts.placed(0)).isTrue();
+    }
+
+    @Test
+    void promptsNothingOnceHeHasConfirmedWhereHeComesBack() {
+        PlayerReadout player = standing(0, 10L);
+        player.posture = Posture.RESPAWNING;
+        choosing(player, 60f, 40f);
+        player.returnConfirmed = true;
+
+        prompts.update(readout, EVERYBODY, FRAME);
+
+        assertThat(prompts.kind(0)).isEqualTo(PromptKind.NONE);
+    }
+
+    /** Two choosing one place stack there, and one at another place stands on its own. */
+    @Test
+    void stacksThePromptsAtOneReturnPointLowestSlotFirst() {
+        for (int slot = 0; slot < 3; slot++) {
+            PlayerReadout player = standing(slot, 10L + slot);
+            player.posture = Posture.RESPAWNING;
+            choosing(player, slot == 2 ? 80f : 60f, 40f);
+        }
+
+        prompts.update(readout, EVERYBODY, FRAME);
+
+        assertThat(prompts.stack(0)).isZero();
+        assertThat(prompts.stack(1)).isEqualTo(1);
+        assertThat(prompts.stack(2)).isZero();
+    }
+
     /** Prompts are this machine's (G0098): a down man played elsewhere gets none here - his down mark says it all. */
     @Test
     void promptsNoRedeployForAManPlayedOnAnotherMachine() {
@@ -356,5 +413,12 @@ class PromptsTest {
         for (float done = 0f; done < seconds; done += FRAME) {
             prompts.update(readout, EVERYBODY, FRAME);
         }
+    }
+
+    private static void choosing(PlayerReadout player, float x, float y) {
+        player.returning = true;
+        player.returnX = x;
+        player.returnY = y;
+        player.returnCandidates = 2;
     }
 }

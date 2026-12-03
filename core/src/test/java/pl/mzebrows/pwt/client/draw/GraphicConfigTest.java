@@ -75,6 +75,19 @@ class GraphicConfigTest {
         assertThat(mark.topAbove(1f)).isGreaterThan(mark.centreAbove(1f)).isGreaterThan(1f);
     }
 
+    /** The return arrows stand clear of the place they bracket, and are seen (G0131). */
+    @Test
+    void drawsTheReturnArrows() {
+        ReturnArrowMark arrows = GraphicConfig.load().returnArrows();
+
+        assertThat(arrows.gap()).isPositive();
+        assertThat(arrows.tail()).isGreaterThan(arrows.gap());
+        assertThat(arrows.stroke()).isLessThan(arrows.size());
+        assertThat(arrows.alpha()).isGreaterThan(0.5f);
+        assertThat(arrows.pulseHz()).isPositive();
+        assertThat(arrows.swing()).isPositive().isLessThan(arrows.gap());
+    }
+
     /** A dash's thrusters are seen while it runs and die away over the tail; its puff grows and is seen (G0107). */
     @Test
     void readsADashsThrustersAndPuff() {
@@ -258,6 +271,7 @@ class GraphicConfigTest {
                         d.dash(),
                         d.border(),
                         d.downMark(),
+                        d.returnArrows(),
                         d.action(),
                         d.actionMark(),
                         d.pickupMark(),

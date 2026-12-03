@@ -293,6 +293,15 @@ public final class AlphaWorlds {
     /** Half of his bleed-out, as what ships: how much of it must run before he may redeploy (G0109). */
     public static final float COMMANDER_REDEPLOY_AFTER = 0.5f;
 
+    /**
+     * Whether a commander comes back without his press (G0131). On in the fixture, unlike the game, so a test about the
+     * reserve, the rally point or the lost level need not press for him; the tests about consent switch it off.
+     */
+    public static final boolean AUTO_RESPAWN = true;
+
+    /** How far his move must lean to step his return point (G0131), as the game's. */
+    public static final float RETURN_STEP = 0.5f;
+
     /** How many shots one pull of a scattering gun sends in the fixtures. Small enough to count. */
     public static final int PELLETS = 3;
 
@@ -1094,6 +1103,8 @@ public final class AlphaWorlds {
                         RESPAWN_SHIELD,
                         LEASH_RADIUS,
                         WeaponKind.SIDEARM,
+                        AUTO_RESPAWN,
+                        RETURN_STEP,
                         new SimConfig.DashConfig(
                                 DASH_DISTANCE,
                                 DASH_SECONDS,

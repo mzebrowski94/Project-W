@@ -106,6 +106,7 @@ public final class Components {
                     Upgrades.class,
                     Drafts.class,
                     Presence.class,
+                    Returns.class,
                     Weapon.class,
                     Weave.class,
                     WorkedSite.class)
