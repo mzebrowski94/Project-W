@@ -1,6 +1,7 @@
 package pl.mzebrows.pwt.sim;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.badlogic.ashley.core.Entity;
@@ -658,6 +659,45 @@ class SimConfigTest {
 
         assertThatThrownBy(() -> config.withMelee(config.melee().withClinchCarryDecay(HUGE_DECAY)))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    /** Chainsaw's outer saw declares a carry of its own, and it is held to the longer stride that saw can leave. */
+    @Test
+    void refusesAnOuterSawCarryThatWouldStopShortOfTheCommander() {
+        SimConfig config = SimConfig.defaults();
+
+        assertThatThrownBy(() -> config.withMelee(
+                        config.melee().withOuterSawCarrySpeed(config.melee().clinchCarrySpeed())))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    /** No outer saw, nothing for its carry to cross. */
+    @Test
+    void asksNoCarryOfAnOuterSawThatIsNotThere() {
+        SimConfig config = SimConfig.defaults();
+
+        assertThatCode(() ->
+                        config.withMelee(config.melee().withOuterSawReach(0f).withOuterSawCarrySpeed(0f)))
+                .doesNotThrowAnyException();
+    }
+
+    /**
+     * A lethal exchange ends with the two of them touching whichever saw struck the blow (G0014): at every
+     * upgrade's highest rank the commander swings the outer saw, and each saw's carry crosses the longest stride
+     * that saw can leave.
+     */
+    @ParameterizedTest
+    @MethodSource("everyTier")
+    void carriesAKillByEitherSawIntoHimWithEveryUpgradeAtItsHighestRank(SimConfig config) {
+        Simulation world = everythingHeld(config);
+        Entity commander = world.spawnCommander(10f, 10f, 0);
+        Modifiers modifiers = new Modifiers(world.engine(), config);
+        SimConfig.MeleeConfig melee = config.melee();
+        float radius = config.commander().radius();
+
+        assertThat(modifiers.outerSaw(commander)).isTrue();
+        assertThat(melee.carryDistance()).isGreaterThanOrEqualTo(melee.longestReachableGap(radius));
+        assertThat(melee.outerSawCarryDistance()).isGreaterThanOrEqualTo(melee.longestOuterSawGap(radius));
     }
 
     @Test

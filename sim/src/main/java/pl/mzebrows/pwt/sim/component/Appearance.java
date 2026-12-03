@@ -132,7 +132,8 @@ public final class Appearance implements Component, Pool.Poolable {
 
     /**
      * How far a thing drawn turning has flown, in world units - a limpet in the air, which stops turning once it
-     * sticks. Zero for everything else. A look: the client turns it by so much a unit.
+     * sticks, and a strike along its arc, negative where it sweeps clockwise. Zero for everything else. A look: the
+     * client turns it by so much a unit.
      */
     public float spin;
 

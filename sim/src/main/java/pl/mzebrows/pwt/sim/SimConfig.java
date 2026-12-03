@@ -186,6 +186,14 @@ public record SimConfig(
                     melee.longestReachableGap(commander.radius()),
                     "a clinch that stops short of the commander leaves the freeze playing across a gap");
         }
+        if (melee.outerSawReach() > 0f) {
+            // Chainsaw's outer saw kills further out, and declares a carry of its own to close that stride (G0014).
+            Require.atLeast(
+                    "melee outer saw carry distance",
+                    melee.outerSawCarryDistance(),
+                    melee.longestOuterSawGap(commander.radius()),
+                    "a clinch by the outer saw that stops short of the commander leaves the freeze playing across a gap");
+        }
         UpgradeDef.checkCatalogue(draft, stats, upgrades, pickups);
         BiomeDef.checkStock(biomes, pickups);
         WorkedSiteDef.checkGuards(workedSites, emplacements);
@@ -967,6 +975,11 @@ public record SimConfig(
      * @param clinchCarryDecay how fast that carry bleeds off, in world units per second per second
      * @param knockbackSpeed how hard a surviving target is thrown, in world units per second
      * @param knockbackDecay how fast that throw bleeds off, in world units per second per second
+     * @param outerSawReach distance from the commander's centre to the centre of Chainsaw's outer saw, which rides
+     *     the same arc as the sweep and is as wide. Swung only by a man the {@code outer_saw} stat gives it to, which
+     *     is zero - off - unless he holds Chainsaw; zero here switches it off for everybody
+     * @param outerSawCarrySpeed the outer saw's own clinch carry, on {@code clinchCarryDecay}. Must carry at least
+     *     {@link #longestOuterSawGap} (checked)
      */
     @With
     public record MeleeConfig(
@@ -982,7 +995,9 @@ public record SimConfig(
             float clinchCarrySpeed,
             float clinchCarryDecay,
             float knockbackSpeed,
-            float knockbackDecay) {
+            float knockbackDecay,
+            float outerSawReach,
+            float outerSawCarrySpeed) {
         public MeleeConfig {
             Require.notNegative("melee cooldownSeconds", cooldownSeconds);
             Require.notNegative("melee windupSeconds", windupSeconds);
@@ -996,6 +1011,8 @@ public record SimConfig(
             Require.notNegative("melee clinchCarryDecay", clinchCarryDecay);
             Require.notNegative("melee knockbackSpeed", knockbackSpeed);
             Require.notNegative("melee knockbackDecay", knockbackDecay);
+            Require.notNegative("melee outerSawReach", outerSawReach);
+            Require.notNegative("melee outerSawCarrySpeed", outerSawCarrySpeed);
         }
 
         /**
@@ -1004,9 +1021,16 @@ public record SimConfig(
          * <p>A carry that never decays never stops: {@code Float.MAX_VALUE}.
          */
         public float carryDistance() {
-            return clinchCarryDecay <= 0f
-                    ? Float.MAX_VALUE
-                    : clinchCarrySpeed * clinchCarrySpeed / (2f * clinchCarryDecay);
+            return carryDistance(clinchCarrySpeed);
+        }
+
+        /** How far a body the outer saw kills is carried into the commander, on the same decay. */
+        public float outerSawCarryDistance() {
+            return carryDistance(outerSawCarrySpeed);
+        }
+
+        private float carryDistance(float speed) {
+            return clinchCarryDecay <= 0f ? Float.MAX_VALUE : speed * speed / (2f * clinchCarryDecay);
         }
 
         /**
@@ -1015,7 +1039,16 @@ public record SimConfig(
          * <p>The target's radius cancels, counting on both sides. The clinch must close at least this.
          */
         public float longestReachableGap(float bodyRadius) {
-            float gap = reach + radius - bodyRadius;
+            return gap(reach, bodyRadius);
+        }
+
+        /** The same for the outer saw, which rides further out on the same width. */
+        public float longestOuterSawGap(float bodyRadius) {
+            return gap(outerSawReach, bodyRadius);
+        }
+
+        private float gap(float sawReach, float bodyRadius) {
+            float gap = sawReach + radius - bodyRadius;
             return gap > 0f ? gap : 0f;
         }
     }

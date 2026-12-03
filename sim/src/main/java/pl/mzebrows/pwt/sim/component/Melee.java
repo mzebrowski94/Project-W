@@ -44,6 +44,15 @@ public final class Melee implements Component, Pool.Poolable {
     public float knockbackSpeed;
     public float knockbackDecay;
 
+    /**
+     * Where Chainsaw's outer saw rides, from his middle. Carried by every swinger from spawn; a swing puts it in
+     * the world only for a man an upgrade gives it to (the {@code OUTER_SAW} stat); zero here or there is off.
+     */
+    public float outerSawReach;
+
+    /** How fast a body the outer saw kills finishes its lunge into him, on {@link #clinchCarryDecay}. */
+    public float outerSawCarrySpeed;
+
     /** Counts down a wind-up already asked for. Decremented by {@code CooldownSystem}. */
     public int windupRemaining;
 
@@ -69,7 +78,9 @@ public final class Melee implements Component, Pool.Poolable {
             float newClinchCarrySpeed,
             float newClinchCarryDecay,
             float newKnockbackSpeed,
-            float newKnockbackDecay) {
+            float newKnockbackDecay,
+            float newOuterSawReach,
+            float newOuterSawCarrySpeed) {
         this.cooldownTicks = newCooldownTicks;
         this.remainingTicks = 0;
         this.windupTicks = newWindupTicks;
@@ -84,6 +95,8 @@ public final class Melee implements Component, Pool.Poolable {
         this.clinchCarryDecay = newClinchCarryDecay;
         this.knockbackSpeed = newKnockbackSpeed;
         this.knockbackDecay = newKnockbackDecay;
+        this.outerSawReach = newOuterSawReach;
+        this.outerSawCarrySpeed = newOuterSawCarrySpeed;
         this.windupRemaining = 0;
         this.swingPending = false;
         this.pendingAimX = 0f;
@@ -138,6 +151,8 @@ public final class Melee implements Component, Pool.Poolable {
         clinchCarryDecay = 0f;
         knockbackSpeed = 0f;
         knockbackDecay = 0f;
+        outerSawReach = 0f;
+        outerSawCarrySpeed = 0f;
         windupRemaining = 0;
         swingPending = false;
         pendingAimX = 0f;

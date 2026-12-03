@@ -11,6 +11,7 @@ import pl.mzebrows.pwt.sim.component.Intent;
 import pl.mzebrows.pwt.sim.component.Melee;
 import pl.mzebrows.pwt.sim.component.Position;
 import pl.mzebrows.pwt.sim.system.query.Drivers;
+import pl.mzebrows.pwt.sim.system.upgrade.Modifiers;
 
 /**
  * Turns anything's melee intent into a swing in the world.
@@ -30,6 +31,9 @@ import pl.mzebrows.pwt.sim.system.query.Drivers;
  *
  * <p>Which half it starts in alternates from swing to swing, like a blade: the sweep's own body turns
  * round, so what a swing reaches first turns with it (G0005, pillar 5).
+ *
+ * <p>A man whose slot chose Chainsaw swings two saws on that arc, the second further out; whether he does is
+ * read here, as the swing is released, and nowhere else.
  */
 public final class MeleeSystem extends IteratingSystem {
 
@@ -44,10 +48,12 @@ public final class MeleeSystem extends IteratingSystem {
     private static final float HALF = 0.5f;
 
     private final Spawner spawner;
+    private final Modifiers modifiers;
 
-    public MeleeSystem(Spawner spawner) {
+    public MeleeSystem(Spawner spawner, Modifiers modifiers) {
         super(Family.all(Position.class, Melee.class, Faction.class).get());
         this.spawner = spawner;
+        this.modifiers = modifiers;
     }
 
     @Override
@@ -80,7 +86,14 @@ public final class MeleeSystem extends IteratingSystem {
         // Signed, so it starts half an arc before the aim on whichever side this swing comes from.
         float sweep = melee.sweepDirection() * melee.arcDegrees * MathUtils.degreesToRadians;
         spawner.spawnStrike(
-                entity, position.x, position.y, aimAngle - sweep * HALF, sweep, melee, FACTION.get(entity).side);
+                entity,
+                position.x,
+                position.y,
+                aimAngle - sweep * HALF,
+                sweep,
+                melee,
+                FACTION.get(entity).side,
+                modifiers.outerSaw(entity));
         melee.swingsReleased++;
     }
 }

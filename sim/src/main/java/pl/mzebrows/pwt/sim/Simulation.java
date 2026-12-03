@@ -225,7 +225,7 @@ public final class Simulation {
         // burst down and DragSystem has published the load's bearing.
         engine.addSystem(new CommanderControlSystem(
                 config, map, guns, spawner, dashes, new Surges(config, solid, modifiers, spawner), capacity));
-        engine.addSystem(new MeleeSystem(spawner));
+        engine.addSystem(new MeleeSystem(spawner, modifiers));
         // After the commander's hands, before anything looks around.
         engine.addSystem(new TurretSystem(solid, guns));
         engine.addSystem(new PerceptionSystem(config, solid, modifiers));

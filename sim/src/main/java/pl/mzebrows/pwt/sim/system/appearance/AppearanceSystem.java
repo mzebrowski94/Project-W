@@ -46,6 +46,7 @@ import pl.mzebrows.pwt.sim.component.Slick;
 import pl.mzebrows.pwt.sim.component.Sling;
 import pl.mzebrows.pwt.sim.component.Slowed;
 import pl.mzebrows.pwt.sim.component.Strain;
+import pl.mzebrows.pwt.sim.component.Strike;
 import pl.mzebrows.pwt.sim.component.Stunned;
 import pl.mzebrows.pwt.sim.component.Trooper;
 import pl.mzebrows.pwt.sim.component.Turret;
@@ -109,6 +110,7 @@ public final class AppearanceSystem extends IteratingSystem {
     private static final ComponentMapper<WorkedSite> WORKED = ComponentMapper.getFor(WorkedSite.class);
     private static final ComponentMapper<Dying> DYING = ComponentMapper.getFor(Dying.class);
     private static final ComponentMapper<Limpet> LIMPET = ComponentMapper.getFor(Limpet.class);
+    private static final ComponentMapper<Strike> STRIKE = ComponentMapper.getFor(Strike.class);
     private static final ComponentMapper<Orb> ORB = ComponentMapper.getFor(Orb.class);
     private static final ComponentMapper<Sentry> SENTRY = ComponentMapper.getFor(Sentry.class);
 
@@ -174,7 +176,11 @@ public final class AppearanceSystem extends IteratingSystem {
         // A limpet of his out: his next press sets it off (G0100). Asked only of a man holding a gun that throws one.
         appearance.detonating =
                 WEAPON.has(entity) && WEAPON.get(entity).limpet.enabled() && Limpets.outOf(limpets, entity) != null;
-        appearance.spin = LIMPET.has(entity) ? LIMPET.get(entity).flown : 0f;
+        // How far a thing drawn turning has travelled: a limpet in the air, a strike along its arc - a saw turns as it
+        // rides.
+        appearance.spin = LIMPET.has(entity)
+                ? LIMPET.get(entity).flown
+                : STRIKE.has(entity) ? STRIKE.get(entity).travelled() : 0f;
         // How many wounds a man on his feet is carrying, one mark each (G0053, pillar 5).
         appearance.wounds = VITALITY.has(entity) && VITALITY.get(entity).wounded() ? VITALITY.get(entity).wounds : 0;
         appearance.shield = SHIELD.has(entity) ? SHIELD.get(entity).fraction() : 0f;
