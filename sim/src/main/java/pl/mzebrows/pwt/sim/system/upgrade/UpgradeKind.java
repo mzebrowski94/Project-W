@@ -58,5 +58,10 @@ public enum UpgradeKind {
      * The chooser's grenade key sets a sentry down at his feet instead of throwing, for a grenade; its second rank makes
      * his sentries fire faster (G0129). Personal.
      */
-    ENGINEER
+    ENGINEER,
+    /**
+     * The chooser's hand strike swings two saws on one arc, the second further out, sharing the swing's one blow:
+     * reach, not a second blow. Personal.
+     */
+    CHAINSAW
 }

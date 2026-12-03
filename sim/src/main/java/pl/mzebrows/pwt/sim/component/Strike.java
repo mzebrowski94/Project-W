@@ -33,6 +33,12 @@ public final class Strike implements Component, Pool.Poolable {
 
     public int durationTicks;
 
+    /**
+     * The next saw of the same swing, by {@link Handle}, round a ring back to this one; {@link Handle#NOBODY} for a
+     * swing of one sweep. The saws of a swing share its one blow: the first to land spends the rest (Chainsaw).
+     */
+    public long nextSaw = Handle.NOBODY;
+
     /** Sets the sweep and returns this component, for fluent spawning. */
     public Strike set(
             long newOwner,
@@ -50,6 +56,7 @@ public final class Strike implements Component, Pool.Poolable {
         this.sweepRadians = newSweepRadians;
         this.elapsedTicks = 0;
         this.durationTicks = newDurationTicks;
+        this.nextSaw = Handle.NOBODY;
         return this;
     }
 
@@ -67,6 +74,11 @@ public final class Strike implements Component, Pool.Poolable {
         return startAngle + sweepRadians * progress();
     }
 
+    /** How far it has travelled along its arc, in world units; negative where it sweeps clockwise. */
+    public float travelled() {
+        return reach * sweepRadians * progress();
+    }
+
     /** True once the sweep has travelled its whole arc. */
     public boolean spent() {
         return elapsedTicks >= durationTicks;
@@ -82,5 +94,6 @@ public final class Strike implements Component, Pool.Poolable {
         sweepRadians = 0f;
         elapsedTicks = 0;
         durationTicks = 0;
+        nextSaw = Handle.NOBODY;
     }
 }

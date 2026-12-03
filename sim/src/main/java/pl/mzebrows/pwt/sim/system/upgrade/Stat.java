@@ -94,7 +94,12 @@ public enum Stat {
      * upgrade adds some: zero is off. Read where a throw is let go, and by his panel through the same method - so the
      * slot shows what the next press makes.
      */
-    SETS_SENTRIES(Form.COUNT, Reader.UNIT);
+    SETS_SENTRIES(Form.COUNT, Reader.UNIT),
+    /**
+     * Whether a swing of his hand strike is two saws, the second riding the same arc further out - Chainsaw's. None
+     * unless an upgrade adds some: zero is off. Read where a swing is released, for the man swinging.
+     */
+    OUTER_SAW(Form.COUNT, Reader.UNIT);
 
     /** How an effect moves the number. */
     public enum Form {

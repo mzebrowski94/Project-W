@@ -499,6 +499,7 @@ public final class CollisionSystem extends EntitySystem implements ConstraintSol
             return;
         }
         attack.remainingTicks = attack.cooldownTicks;
+        spendTheRestOfTheSwing(attacker);
         // Recorded, not applied, protected target or not: whether it costs anything is DamageSystem's.
         int landed = owed.land(attack);
         drain(attacker, target, landed);
@@ -506,6 +507,29 @@ public final class CollisionSystem extends EntitySystem implements ConstraintSol
         stepOffTheLine(attacker, target, owed);
         lock(attacker, target, attack, owed);
         shove(attacker, target, attack, owed);
+    }
+
+    /**
+     * Spends every other saw of the swing this blow came from, round the ring they are linked in, so the swing
+     * lands at most one blow however many saws it has (Chainsaw). A swing of one sweep has no ring.
+     */
+    private void spendTheRestOfTheSwing(Entity attacker) {
+        if (!STRIKE.has(attacker)) {
+            return;
+        }
+        long self = Handles.of(attacker);
+        long next = STRIKE.get(attacker).nextSaw;
+        while (next != Handle.NOBODY && next != self) {
+            @Nullable Entity saw = Handles.resolve(handled, next);
+            if (saw == null || !STRIKE.has(saw)) {
+                return;
+            }
+            if (CONTACT_DAMAGE.has(saw)) {
+                ContactDamage blade = CONTACT_DAMAGE.get(saw);
+                blade.remainingTicks = blade.cooldownTicks;
+            }
+            next = STRIKE.get(saw).nextSaw;
+        }
     }
 
     /**

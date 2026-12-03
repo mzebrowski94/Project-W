@@ -199,6 +199,16 @@ public final class Modifiers {
                 > 0;
     }
 
+    /** Whether {@code who}'s swing puts Chainsaw's outer saw in the world beside the sweep; none for nobody. */
+    @Reads(Stat.OUTER_SAW)
+    public boolean outerSaw(Entity who) {
+        return Fold.count(
+                        0,
+                        sum(Stat.OUTER_SAW, who, null, null),
+                        stats.of(Stat.OUTER_SAW).min())
+                > 0;
+    }
+
     /** How many cards of this cache the armoury deck holds (G0056). The side's number. */
     @Reads(Stat.ARMOURY_CARDS)
     public int armouryCards(PickupKind card, int base) {

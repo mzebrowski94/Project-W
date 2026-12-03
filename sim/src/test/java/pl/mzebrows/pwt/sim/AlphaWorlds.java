@@ -183,6 +183,18 @@ public final class AlphaWorlds {
 
     public static final float CLINCH_CARRY_DECAY = 150f;
 
+    /**
+     * Where Chainsaw's outer saw rides, as the shipped one does: the inner saw's reach plus its width, so the two
+     * cover the arc's band without a gap.
+     */
+    public static final float MELEE_OUTER_SAW_REACH = MELEE_REACH + 2f * MELEE_RADIUS;
+
+    /**
+     * The outer saw's own carry. It has to cross the longer stride that saw can leave - {@code
+     * MELEE_OUTER_SAW_REACH + MELEE_RADIUS - COMMANDER_RADIUS}, or 4.1 here - on the same decay: 37 carries 4.56.
+     */
+    public static final float OUTER_SAW_CARRY_SPEED = 37f;
+
     /** One world unit per tick, so a knocked-back brute's travel can be read straight off. */
     public static final float KNOCKBACK_SPEED = 60f;
 
@@ -1749,7 +1761,9 @@ public final class AlphaWorlds {
                         CLINCH_CARRY_SPEED,
                         CLINCH_CARRY_DECAY,
                         KNOCKBACK_SPEED,
-                        KNOCKBACK_DECAY),
+                        KNOCKBACK_DECAY,
+                        MELEE_OUTER_SAW_REACH,
+                        OUTER_SAW_CARRY_SPEED),
                 new SimConfig.BlastConfig(BLAST_DAMAGE, BLAST_SECONDS, BLAST_SHAKE, BLAST_SHAKE_REACH, Harm.DOWN),
                 new SimConfig.FireConfig(0, 0f, 0f, 0f, 0f, 0, 0f, 0f, 0f, 0f),
                 SimConfig.defaults().blood(),
@@ -1940,6 +1954,7 @@ public final class AlphaWorlds {
                                 new Effect.Count(Stat.DASH_MOST, Target.CHOOSER, 1),
                                 new Effect.Scale(Stat.DASH_RECHARGE, Target.CHOOSER, PANTERA_PERCENT)))
                 .put(UpgradeKind.LOOTER, off(1, new Effect.Count(Stat.CRATE_EXTRA, Target.CHOOSER, LOOTER_CARDS)))
+                .put(UpgradeKind.CHAINSAW, off(1, new Effect.Count(Stat.OUTER_SAW, Target.CHOOSER, 1)))
                 .put(
                         UpgradeKind.ENGINEER,
                         off(

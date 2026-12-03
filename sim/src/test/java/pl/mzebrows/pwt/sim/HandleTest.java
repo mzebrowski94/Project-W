@@ -74,7 +74,8 @@ class HandleTest {
         Entity commander = simulation.spawnCommander(MIDDLE, MIDDLE);
         Entity swing = simulation
                 .spawner()
-                .spawnStrike(commander, MIDDLE, MIDDLE, 0f, 1f, commander.getComponent(Melee.class), Side.PLAYER);
+                .spawnStrike(
+                        commander, MIDDLE, MIDDLE, 0f, 1f, commander.getComponent(Melee.class), Side.PLAYER, false);
         simulation.spawner().markDead(commander);
         simulation.step();
         simulation.spawnUnit(UnitKind.GRUNT, FAR, FAR);

@@ -11,6 +11,7 @@ import pl.mzebrows.pwt.sim.component.Intent;
 import pl.mzebrows.pwt.sim.component.Melee;
 import pl.mzebrows.pwt.sim.component.Position;
 import pl.mzebrows.pwt.sim.system.query.Drivers;
+import pl.mzebrows.pwt.sim.system.upgrade.Modifiers;
 
 /**
  * Turns anything's melee intent into a swing in the world.
@@ -32,6 +33,9 @@ import pl.mzebrows.pwt.sim.system.query.Drivers;
  * the other, like a blade. It is the sweep's own body that turns round, so what a swing reaches first
  * changes with it and the drawing cannot disagree with the hit (G0005, pillar 5). The count of swings
  * decides it and nothing else - no dice, no clock - so it holds across a pause and a snapshot.
+ *
+ * <p>A man whose slot chose Chainsaw swings two saws on that arc, the second further out; whether he does is
+ * read here, as the swing is released, and nowhere else.
  */
 public final class MeleeSystem extends IteratingSystem {
 
@@ -46,10 +50,12 @@ public final class MeleeSystem extends IteratingSystem {
     private static final float HALF = 0.5f;
 
     private final Spawner spawner;
+    private final Modifiers modifiers;
 
-    public MeleeSystem(Spawner spawner) {
+    public MeleeSystem(Spawner spawner, Modifiers modifiers) {
         super(Family.all(Position.class, Melee.class, Faction.class).get());
         this.spawner = spawner;
+        this.modifiers = modifiers;
     }
 
     @Override
@@ -84,6 +90,13 @@ public final class MeleeSystem extends IteratingSystem {
         // It still starts half an arc before the aim whichever way it goes: the sign says only which
         // way the body travels, so every swing covers the same ground centred on where he points.
         spawner.spawnStrike(
-                entity, position.x, position.y, aimAngle - sweep * HALF, sweep, melee, FACTION.get(entity).side);
+                entity,
+                position.x,
+                position.y,
+                aimAngle - sweep * HALF,
+                sweep,
+                melee,
+                FACTION.get(entity).side,
+                modifiers.outerSaw(entity));
     }
 }

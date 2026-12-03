@@ -70,6 +70,7 @@ import pl.mzebrows.pwt.ui.layout.LayoutSpec;
  * @param slither how to draw the parts trailing a slithering head (G0095)
  * @param burrow how to draw a worm: its shadow under the ground and its maw's teeth up (G0096)
  * @param devour how to draw a clinch ending: the one killed shrinking, the pair swayed (G0099)
+ * @param saw how to draw a strike: a toothed polygon spinning as it rides its arc - each saw of a Chainsaw swing
  * @param orb how to draw an orb: its ring, flickering, and its dimming as its power is spent (G0128)
  * @param dash how to draw a dash: its thrusters and the puff it leaves (G0107)
  * @param border how to draw the rim every commander has
@@ -129,6 +130,7 @@ public record GraphicConfig(
         BurrowMark burrow,
         DevourMark devour,
         LimpetMark limpet,
+        SawMark saw,
         OrbMark orb,
         DashMark dash,
         BorderMark border,

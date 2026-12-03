@@ -170,6 +170,7 @@ public final class WorldRenderer implements Disposable {
     private final BurrowMark burrowMark;
     private final DevourMark devourMark;
     private final LimpetMark limpetMark;
+    private final SawMark sawMark;
     private final OrbMark orbMark;
     private final DashMark dashMark;
     private final BorderMark borderMark;
@@ -318,6 +319,10 @@ public final class WorldRenderer implements Disposable {
             }
             if (appearance.look == Look.LIMPET) {
                 drawLimpet(x, y, radius, appearance);
+                continue;
+            }
+            if (appearance.look == Look.STRIKE) {
+                drawSaw(x, y, radius, appearance);
                 continue;
             }
             if (appearance.look == Look.ORB) {
@@ -910,6 +915,29 @@ public final class WorldRenderer implements Disposable {
             return;
         }
         drawLoading(x, y, radius * limpetMark.ringPitch(), palette.colorFor(appearance.chargeLook), appearance.charge);
+    }
+
+    /**
+     * A strike (G0005): a polygon of teeth as wide as its body, turned by how far it has travelled along its arc. Each
+     * tooth's straight face leads the way it turns, its back sloping down to the cut behind it.
+     */
+    private void drawSaw(float x, float y, float radius, Appearance appearance) {
+        shapes.setColor(tint(appearance));
+        float root = sawMark.rootFor(radius);
+        float pitch = sawMark.pitchDegrees();
+        float behind = appearance.spin < 0f ? pitch : -pitch;
+        float turned = sawMark.angleFor(appearance.spin);
+        for (int tooth = 0; tooth < sawMark.teeth(); tooth++) {
+            float tip = turned + tooth * pitch;
+            float cut = tip + behind;
+            shapes.triangle(
+                    x,
+                    y,
+                    x + MathUtils.cosDeg(tip) * radius,
+                    y + MathUtils.sinDeg(tip) * radius,
+                    x + MathUtils.cosDeg(cut) * root,
+                    y + MathUtils.sinDeg(cut) * root);
+        }
     }
 
     /**

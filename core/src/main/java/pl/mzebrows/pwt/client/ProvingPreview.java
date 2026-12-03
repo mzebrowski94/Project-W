@@ -72,6 +72,7 @@ final class ProvingPreview implements Disposable {
                 graphic.burrow(),
                 graphic.devour(),
                 graphic.limpet(),
+                graphic.saw(),
                 graphic.orb(),
                 graphic.dash(),
                 graphic.border(),

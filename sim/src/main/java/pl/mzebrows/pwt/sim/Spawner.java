@@ -229,7 +229,9 @@ public final class Spawner {
                         melee.clinchCarrySpeed(),
                         melee.clinchCarryDecay(),
                         melee.knockbackSpeed(),
-                        melee.knockbackDecay()));
+                        melee.knockbackDecay(),
+                        melee.outerSawReach(),
+                        melee.outerSawCarrySpeed()));
         entity.add(engine.createComponent(Thrower.class)
                 .set(
                         ticks(grenade.cooldownSeconds()),
@@ -356,7 +358,9 @@ public final class Spawner {
                         melee.clinchCarrySpeed(),
                         melee.clinchCarryDecay(),
                         melee.knockbackSpeed(),
-                        melee.knockbackDecay()));
+                        melee.knockbackDecay(),
+                        melee.outerSawReach(),
+                        melee.outerSawCarrySpeed()));
         // The commander's throw with a trooper's own how-often, carried from spawn and off until an
         // upgrade turns the chance up (G0051): a man who arrives after Explosives throws like the rest.
         entity.add(engine.createComponent(Thrower.class)
@@ -1479,10 +1483,12 @@ public final class Spawner {
 
     /**
      * Spawns one swing of a melee weapon: a real body in the world that sweeps through an arc and is
-     * gone (G0005).
+     * gone (G0005) - and, with {@code outerSaw}, Chainsaw's second body on the same arc further out.
      *
-     * <p>Non-solid and immovable. Its attack cooldown is the whole swing, so one swing lands at most one
-     * blow. It grants no invulnerability: the opening is meant to be punished.
+     * <p>Non-solid and immovable. Its attack cooldown is the whole swing, so one body lands at most one
+     * blow; the saws of one swing are linked in a ring ({@link Strike#nextSaw}), and the first to land
+     * spends the rest, so the swing still lands at most one. It grants no invulnerability: the opening is
+     * meant to be punished. Returns the inner sweep.
      */
     public Entity spawnStrike(
             @Nullable Entity owner,
@@ -1491,16 +1497,47 @@ public final class Spawner {
             float startAngle,
             float sweepRadians,
             Melee melee,
-            Side side) {
-        float x = originX + (float) StrictMath.cos(startAngle) * melee.reach;
-        float y = originY + (float) StrictMath.sin(startAngle) * melee.reach;
+            Side side,
+            boolean outerSaw) {
+        Entity inner = saw(
+                owner, originX, originY, startAngle, sweepRadians, melee, side, melee.reach, melee.clinchCarrySpeed);
+        if (outerSaw && melee.outerSawReach > 0f) {
+            Entity outer = saw(
+                    owner,
+                    originX,
+                    originY,
+                    startAngle,
+                    sweepRadians,
+                    melee,
+                    side,
+                    melee.outerSawReach,
+                    melee.outerSawCarrySpeed);
+            inner.getComponent(Strike.class).nextSaw = Handles.of(outer);
+            outer.getComponent(Strike.class).nextSaw = Handles.of(inner);
+        }
+        return inner;
+    }
+
+    /** One body of a swing, riding the arc at {@code reach} and carrying a body it kills in at {@code carrySpeed}. */
+    private Entity saw(
+            @Nullable Entity owner,
+            float originX,
+            float originY,
+            float startAngle,
+            float sweepRadians,
+            Melee melee,
+            Side side,
+            float reach,
+            float carrySpeed) {
+        float x = originX + (float) StrictMath.cos(startAngle) * reach;
+        float y = originY + (float) StrictMath.sin(startAngle) * reach;
         Entity entity = engine.createEntity();
         entity.add(engine.createComponent(Strike.class)
                 .set(
                         owner == null ? Handles.NOBODY : Handles.of(owner),
                         originX,
                         originY,
-                        melee.reach,
+                        reach,
                         startAngle,
                         sweepRadians,
                         ticks(melee.activeSeconds)));
@@ -1514,7 +1551,7 @@ public final class Spawner {
                 .setLock(
                         melee.lockTicks,
                         melee.locksCommittedOnly,
-                        melee.clinchCarrySpeed,
+                        carrySpeed,
                         melee.clinchCarryDecay,
                         melee.knockbackSpeed,
                         melee.knockbackDecay)

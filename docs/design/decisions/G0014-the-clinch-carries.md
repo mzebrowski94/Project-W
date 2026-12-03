@@ -1,6 +1,6 @@
 # G0014: The clinch carries the body in; it never places it
 
-**Status.** accepted
+**Status.** amended by G0132: the outer saw declares a carry of its own, checked as the sweep's is
 
 **Trigger.** The clinch, corpse movement or carry speed.
 

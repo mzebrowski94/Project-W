@@ -267,6 +267,7 @@ class GraphicConfigTest {
                         d.burrow(),
                         d.devour(),
                         d.limpet(),
+                        d.saw(),
                         d.orb(),
                         d.dash(),
                         d.border(),
