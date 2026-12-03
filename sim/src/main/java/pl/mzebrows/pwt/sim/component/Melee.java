@@ -53,6 +53,12 @@ public final class Melee implements Component, Pool.Poolable {
     /** How fast a body the outer saw kills finishes its lunge into him, on {@link #clinchCarryDecay}. */
     public float outerSawCarrySpeed;
 
+    /** How wide each saw of a Chainsaw swing is, in place of {@link #radius}. */
+    public float sawRadius;
+
+    /** How long a Chainsaw swing takes over its arc, in place of {@link #activeSeconds}. */
+    public float sawActiveSeconds;
+
     /** Counts down a wind-up already asked for. Decremented by {@code CooldownSystem}. */
     public int windupRemaining;
 
@@ -80,7 +86,9 @@ public final class Melee implements Component, Pool.Poolable {
             float newKnockbackSpeed,
             float newKnockbackDecay,
             float newOuterSawReach,
-            float newOuterSawCarrySpeed) {
+            float newOuterSawCarrySpeed,
+            float newSawRadius,
+            float newSawActiveSeconds) {
         this.cooldownTicks = newCooldownTicks;
         this.remainingTicks = 0;
         this.windupTicks = newWindupTicks;
@@ -97,6 +105,8 @@ public final class Melee implements Component, Pool.Poolable {
         this.knockbackDecay = newKnockbackDecay;
         this.outerSawReach = newOuterSawReach;
         this.outerSawCarrySpeed = newOuterSawCarrySpeed;
+        this.sawRadius = newSawRadius;
+        this.sawActiveSeconds = newSawActiveSeconds;
         this.windupRemaining = 0;
         this.swingPending = false;
         this.pendingAimX = 0f;
@@ -153,6 +163,8 @@ public final class Melee implements Component, Pool.Poolable {
         knockbackDecay = 0f;
         outerSawReach = 0f;
         outerSawCarrySpeed = 0f;
+        sawRadius = 0f;
+        sawActiveSeconds = 0f;
         windupRemaining = 0;
         swingPending = false;
         pendingAimX = 0f;

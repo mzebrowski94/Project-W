@@ -980,6 +980,9 @@ public record SimConfig(
      *     is zero - off - unless he holds Chainsaw; zero here switches it off for everybody
      * @param outerSawCarrySpeed the outer saw's own clinch carry, on {@code clinchCarryDecay}. Must carry at least
      *     {@link #longestOuterSawGap} (checked)
+     * @param sawRadius how wide each saw of a Chainsaw swing is - both of them, in place of {@code radius}. The outer
+     *     saw must touch the inner one: {@code outerSawReach} at most {@code reach} plus twice this (checked)
+     * @param sawActiveSeconds how long a Chainsaw swing takes to sweep its arc, in place of {@code activeSeconds}
      */
     @With
     public record MeleeConfig(
@@ -997,7 +1000,12 @@ public record SimConfig(
             float knockbackSpeed,
             float knockbackDecay,
             float outerSawReach,
-            float outerSawCarrySpeed) {
+            float outerSawCarrySpeed,
+            float sawRadius,
+            float sawActiveSeconds) {
+        /** How far past touching the outer saw may sit and still count as touching: float rounding, no more. */
+        private static final float TOUCHING = 1e-4f;
+
         public MeleeConfig {
             Require.notNegative("melee cooldownSeconds", cooldownSeconds);
             Require.notNegative("melee windupSeconds", windupSeconds);
@@ -1013,6 +1021,16 @@ public record SimConfig(
             Require.notNegative("melee knockbackDecay", knockbackDecay);
             Require.notNegative("melee outerSawReach", outerSawReach);
             Require.notNegative("melee outerSawCarrySpeed", outerSawCarrySpeed);
+            if (outerSawReach > 0f) {
+                Require.positive("melee sawRadius", sawRadius);
+                Require.positive("melee sawActiveSeconds", sawActiveSeconds);
+                // The inner saw's far edge, a hair out so a reach written to touch is not refused for rounding.
+                Require.atLeast(
+                        "melee inner saw's reach plus two saw radii",
+                        reach + 2f * sawRadius + TOUCHING,
+                        outerSawReach,
+                        "the outer saw touches the inner one; further out it leaves a band the swing misses");
+            }
         }
 
         /**
@@ -1039,16 +1057,16 @@ public record SimConfig(
          * <p>The target's radius cancels, counting on both sides. The clinch must close at least this.
          */
         public float longestReachableGap(float bodyRadius) {
-            return gap(reach, bodyRadius);
+            return gap(reach, radius, bodyRadius);
         }
 
-        /** The same for the outer saw, which rides further out on the same width. */
+        /** The same for the outer saw, which rides further out at a saw's width. */
         public float longestOuterSawGap(float bodyRadius) {
-            return gap(outerSawReach, bodyRadius);
+            return gap(outerSawReach, sawRadius, bodyRadius);
         }
 
-        private float gap(float sawReach, float bodyRadius) {
-            float gap = sawReach + radius - bodyRadius;
+        private float gap(float sawReach, float sawWidth, float bodyRadius) {
+            float gap = sawReach + sawWidth - bodyRadius;
             return gap > 0f ? gap : 0f;
         }
     }

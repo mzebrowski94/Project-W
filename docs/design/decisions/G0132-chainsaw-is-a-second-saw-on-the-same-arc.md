@@ -16,10 +16,14 @@ both, and `SimConfigTest` holds both at every upgrade's highest rank.
 
 **Constraint.**
 
-- **Chainsaw** is a personal upgrade, one rank, tier 2. Cooldown, active time and damage are unchanged.
+- **Chainsaw** is a personal upgrade, one rank, tier 2. Cooldown and damage are unchanged.
 - **A swing with it is two saws**: the inner where the sweep always was, the outer at `sim.melee.outerSawReach` on the
-  same arc, as wide - each an ordinary strike entity with a round body (G0005). Shipped at reach plus twice the
-  radius, 5.6, so the two cover 0.8 to 7.2 from his middle without a gap.
+  same arc - each an ordinary strike entity with a round body (G0005). Both are `sim.melee.sawRadius` (1.4) wide,
+  smaller than the plain sweep's 1.6, and the outer rides at reach plus twice that, 5.2, **touching** the inner one;
+  `SimConfig` refuses an outer saw further out, which would leave a band the swing misses. The pair covers 1.0 to 6.6.
+- **A Chainsaw swing is a fifth slower** (amended with Mateusz, 2026-12-03): it sweeps its arc in
+  `sim.melee.sawActiveSeconds` (0.24) in place of 0.2 - the saws travel slower and stay out longer. Its cooldown and
+  damage are the plain swing's. The plain swing keeps its own width and pace.
 - **Still one blow.** The saws of one swing are linked by handle in a ring (`Strike.nextSaw`); the first to land
   spends the rest's contact cooldown in `CollisionSystem`. What the upgrade buys is reach.
 - **As numbers.** `outerSawReach` is on the melee definition every swinger carries from spawn; the `outer_saw` stat,
