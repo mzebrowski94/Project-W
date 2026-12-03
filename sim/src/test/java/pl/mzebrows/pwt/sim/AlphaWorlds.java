@@ -183,15 +183,21 @@ public final class AlphaWorlds {
 
     public static final float CLINCH_CARRY_DECAY = 150f;
 
+    /** How wide each saw of a Chainsaw swing is: smaller than the plain sweep, as the shipped ones are. */
+    public static final float MELEE_SAW_RADIUS = 1f;
+
+    /** How long a Chainsaw swing sweeps its arc: a fifth longer than the plain sweep, as the shipped one does. */
+    public static final float MELEE_SAW_ACTIVE = 0.12f;
+
     /**
-     * Where Chainsaw's outer saw rides, as the shipped one does: the inner saw's reach plus its width, so the two
-     * cover the arc's band without a gap.
+     * Where Chainsaw's outer saw rides, as the shipped one does: the inner saw's reach plus a saw's width, so the two
+     * touch.
      */
-    public static final float MELEE_OUTER_SAW_REACH = MELEE_REACH + 2f * MELEE_RADIUS;
+    public static final float MELEE_OUTER_SAW_REACH = MELEE_REACH + 2f * MELEE_SAW_RADIUS;
 
     /**
      * The outer saw's own carry. It has to cross the longer stride that saw can leave - {@code
-     * MELEE_OUTER_SAW_REACH + MELEE_RADIUS - COMMANDER_RADIUS}, or 4.1 here - on the same decay: 37 carries 4.56.
+     * MELEE_OUTER_SAW_REACH + MELEE_SAW_RADIUS - COMMANDER_RADIUS}, or 3.5 here - on the same decay: 37 carries 4.56.
      */
     public static final float OUTER_SAW_CARRY_SPEED = 37f;
 
@@ -1763,7 +1769,9 @@ public final class AlphaWorlds {
                         KNOCKBACK_SPEED,
                         KNOCKBACK_DECAY,
                         MELEE_OUTER_SAW_REACH,
-                        OUTER_SAW_CARRY_SPEED),
+                        OUTER_SAW_CARRY_SPEED,
+                        MELEE_SAW_RADIUS,
+                        MELEE_SAW_ACTIVE),
                 new SimConfig.BlastConfig(BLAST_DAMAGE, BLAST_SECONDS, BLAST_SHAKE, BLAST_SHAKE_REACH, Harm.DOWN),
                 new SimConfig.FireConfig(0, 0f, 0f, 0f, 0f, 0, 0f, 0f, 0f, 0f),
                 SimConfig.defaults().blood(),

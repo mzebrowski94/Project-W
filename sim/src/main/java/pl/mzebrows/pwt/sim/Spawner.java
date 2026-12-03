@@ -231,7 +231,9 @@ public final class Spawner {
                         melee.knockbackSpeed(),
                         melee.knockbackDecay(),
                         melee.outerSawReach(),
-                        melee.outerSawCarrySpeed()));
+                        melee.outerSawCarrySpeed(),
+                        melee.sawRadius(),
+                        melee.sawActiveSeconds()));
         entity.add(engine.createComponent(Thrower.class)
                 .set(
                         ticks(grenade.cooldownSeconds()),
@@ -360,7 +362,9 @@ public final class Spawner {
                         melee.knockbackSpeed(),
                         melee.knockbackDecay(),
                         melee.outerSawReach(),
-                        melee.outerSawCarrySpeed()));
+                        melee.outerSawCarrySpeed(),
+                        melee.sawRadius(),
+                        melee.sawActiveSeconds()));
         // The commander's throw with a trooper's own how-often, carried from spawn and off until an
         // upgrade turns the chance up (G0051): a man who arrives after Explosives throws like the rest.
         entity.add(engine.createComponent(Thrower.class)
@@ -1499,10 +1503,8 @@ public final class Spawner {
             Melee melee,
             Side side,
             boolean outerSaw) {
-        Entity inner = saw(
-                owner, originX, originY, startAngle, sweepRadians, melee, side, melee.reach, melee.clinchCarrySpeed);
-        if (outerSaw && melee.outerSawReach > 0f) {
-            Entity outer = saw(
+        if (!outerSaw || melee.outerSawReach <= 0f) {
+            return saw(
                     owner,
                     originX,
                     originY,
@@ -1510,15 +1512,45 @@ public final class Spawner {
                     sweepRadians,
                     melee,
                     side,
-                    melee.outerSawReach,
-                    melee.outerSawCarrySpeed);
-            inner.getComponent(Strike.class).nextSaw = Handles.of(outer);
-            outer.getComponent(Strike.class).nextSaw = Handles.of(inner);
+                    melee.reach,
+                    melee.radius,
+                    melee.activeSeconds,
+                    melee.clinchCarrySpeed);
         }
+        // Chainsaw: both saws smaller and slower than the plain sweep, the outer one touching the inner.
+        Entity inner = saw(
+                owner,
+                originX,
+                originY,
+                startAngle,
+                sweepRadians,
+                melee,
+                side,
+                melee.reach,
+                melee.sawRadius,
+                melee.sawActiveSeconds,
+                melee.clinchCarrySpeed);
+        Entity outer = saw(
+                owner,
+                originX,
+                originY,
+                startAngle,
+                sweepRadians,
+                melee,
+                side,
+                melee.outerSawReach,
+                melee.sawRadius,
+                melee.sawActiveSeconds,
+                melee.outerSawCarrySpeed);
+        inner.getComponent(Strike.class).nextSaw = Handles.of(outer);
+        outer.getComponent(Strike.class).nextSaw = Handles.of(inner);
         return inner;
     }
 
-    /** One body of a swing, riding the arc at {@code reach} and carrying a body it kills in at {@code carrySpeed}. */
+    /**
+     * One body of a swing, {@code radius} wide, riding the arc at {@code reach} over {@code activeSeconds} and carrying
+     * a body it kills in at {@code carrySpeed}.
+     */
     private Entity saw(
             @Nullable Entity owner,
             float originX,
@@ -1528,6 +1560,8 @@ public final class Spawner {
             Melee melee,
             Side side,
             float reach,
+            float radius,
+            float activeSeconds,
             float carrySpeed) {
         float x = originX + (float) StrictMath.cos(startAngle) * reach;
         float y = originY + (float) StrictMath.sin(startAngle) * reach;
@@ -1540,14 +1574,14 @@ public final class Spawner {
                         reach,
                         startAngle,
                         sweepRadians,
-                        ticks(melee.activeSeconds)));
+                        ticks(activeSeconds)));
         entity.add(engine.createComponent(Faction.class).set(side));
         entity.add(engine.createComponent(Position.class).set(x, y));
         entity.add(engine.createComponent(PreviousPosition.class).set(x, y));
-        entity.add(engine.createComponent(Body.class).set(melee.radius));
+        entity.add(engine.createComponent(Body.class).set(radius));
         entity.add(engine.createComponent(Collider.class).set(false, false));
         entity.add(engine.createComponent(ContactDamage.class)
-                .set(melee.damage, ticks(melee.activeSeconds), 0)
+                .set(melee.damage, ticks(activeSeconds), 0)
                 .setLock(
                         melee.lockTicks,
                         melee.locksCommittedOnly,

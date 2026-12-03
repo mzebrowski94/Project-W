@@ -57,6 +57,9 @@ class SimConfigTest {
     /** Brings the carry to a halt almost instantly, well short of the sweep's own reach. */
     private static final float HUGE_DECAY = 100_000f;
 
+    /** A gap between the saws, too small to take the outer saw's carry past what it covers. */
+    private static final float SMALL_GAP = 0.1f;
+
     /**
      * A strain no scenario spawns is still reachable by evolving, and a collision cell too small for
      * a grown body stops the grid reporting some overlapping pairs at all. Units then walk through
@@ -668,6 +671,17 @@ class SimConfigTest {
 
         assertThatThrownBy(() -> config.withMelee(
                         config.melee().withOuterSawCarrySpeed(config.melee().clinchCarrySpeed())))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    /** The outer saw touches the inner one: a config that leaves a gap between them is refused. */
+    @Test
+    void refusesAnOuterSawThatLeavesAGapAfterTheInnerOne() {
+        SimConfig config = SimConfig.defaults();
+        SimConfig.MeleeConfig melee = config.melee();
+
+        assertThatThrownBy(() ->
+                        config.withMelee(melee.withOuterSawReach(melee.reach() + 2f * melee.sawRadius() + SMALL_GAP)))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 

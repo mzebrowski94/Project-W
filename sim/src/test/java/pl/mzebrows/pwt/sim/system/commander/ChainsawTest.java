@@ -7,6 +7,8 @@ import static pl.mzebrows.pwt.sim.AlphaWorlds.MELEE_ACTIVE;
 import static pl.mzebrows.pwt.sim.AlphaWorlds.MELEE_OUTER_SAW_REACH;
 import static pl.mzebrows.pwt.sim.AlphaWorlds.MELEE_RADIUS;
 import static pl.mzebrows.pwt.sim.AlphaWorlds.MELEE_REACH;
+import static pl.mzebrows.pwt.sim.AlphaWorlds.MELEE_SAW_ACTIVE;
+import static pl.mzebrows.pwt.sim.AlphaWorlds.MELEE_SAW_RADIUS;
 import static pl.mzebrows.pwt.sim.AlphaWorlds.countLiving;
 import static pl.mzebrows.pwt.sim.AlphaWorlds.harmless;
 import static pl.mzebrows.pwt.sim.AlphaWorlds.harmlessLeaping;
@@ -23,6 +25,7 @@ import org.junit.jupiter.api.Test;
 import pl.mzebrows.pwt.sim.CommanderInput;
 import pl.mzebrows.pwt.sim.PlayerInputs;
 import pl.mzebrows.pwt.sim.Simulation;
+import pl.mzebrows.pwt.sim.component.Body;
 import pl.mzebrows.pwt.sim.component.Enemy;
 import pl.mzebrows.pwt.sim.component.Leap;
 import pl.mzebrows.pwt.sim.component.Position;
@@ -61,6 +64,49 @@ class ChainsawTest {
                 .isCloseTo(saws.get(1).getComponent(Strike.class).angle(), Offset.offset(1e-4f));
     }
 
+    /** Smaller than the plain sweep, and the outer saw touching the inner one: no gap in the band, no overlap. */
+    @Test
+    void swingsTwoSmallerSawsTouchingEachOther() {
+        Simulation simulation = simulation();
+        hold(simulation, 0);
+        simulation.spawnCommander(50f, 50f);
+
+        simulation.step(SWING_EAST);
+
+        ImmutableArray<Entity> saws = saws(simulation);
+        assertThat(saws.get(0).getComponent(Body.class).radius).isEqualTo(MELEE_SAW_RADIUS);
+        assertThat(saws.get(1).getComponent(Body.class).radius).isEqualTo(MELEE_SAW_RADIUS);
+        assertThat(distanceBetween(saws.get(0), saws.get(1))).isCloseTo(2f * MELEE_SAW_RADIUS, Offset.offset(1e-3f));
+    }
+
+    /** A Chainsaw swing sweeps its arc slower than the plain one, and both saws together. */
+    @Test
+    void sweepsItsArcSlowerThanThePlainSwing() {
+        Simulation simulation = simulation();
+        hold(simulation, 0);
+        simulation.spawnCommander(50f, 50f);
+
+        simulation.step(SWING_EAST);
+
+        for (Entity saw : saws(simulation)) {
+            assertThat(saw.getComponent(Strike.class).durationTicks).isEqualTo(ticksIn(MELEE_SAW_ACTIVE));
+        }
+        assertThat(ticksIn(MELEE_SAW_ACTIVE)).isGreaterThan(ticksIn(MELEE_ACTIVE));
+    }
+
+    /** The plain swing keeps its own width and pace: only a Chainsaw swing is smaller and slower. */
+    @Test
+    void leavesThePlainSwingItsOwnWidthAndPace() {
+        Simulation simulation = simulation();
+        simulation.spawnCommander(50f, 50f);
+
+        simulation.step(SWING_EAST);
+
+        Entity sweep = saws(simulation).first();
+        assertThat(sweep.getComponent(Body.class).radius).isEqualTo(MELEE_RADIUS);
+        assertThat(sweep.getComponent(Strike.class).durationTicks).isEqualTo(ticksIn(MELEE_ACTIVE));
+    }
+
     @Test
     void swingsOneSawWithoutIt() {
         Simulation simulation = simulation();
@@ -93,7 +139,7 @@ class ChainsawTest {
         Entity enemy = simulation.spawnEnemy(ONLY_THE_OUTER_SAW_X, 50f);
         hold(simulation, 0);
 
-        steps(simulation, ticksIn(MELEE_ACTIVE) + 2, SWING_EAST);
+        steps(simulation, ticksIn(MELEE_SAW_ACTIVE) + 2, SWING_EAST);
 
         assertThat(killed(enemy)).isTrue();
     }
@@ -105,7 +151,7 @@ class ChainsawTest {
         simulation.spawnCommander(50f, 50f);
         Entity enemy = simulation.spawnEnemy(ONLY_THE_OUTER_SAW_X, 50f);
 
-        steps(simulation, ticksIn(MELEE_ACTIVE) + 2, SWING_EAST);
+        steps(simulation, ticksIn(MELEE_SAW_ACTIVE) + 2, SWING_EAST);
 
         assertThat(killed(enemy)).isFalse();
     }
@@ -122,7 +168,7 @@ class ChainsawTest {
         simulation.spawnEnemy(50f, 50f + MELEE_REACH + 0.5f);
         hold(simulation, 0);
 
-        steps(simulation, ticksIn(MELEE_ACTIVE) + 2, SWING_EAST);
+        steps(simulation, ticksIn(MELEE_SAW_ACTIVE) + 2, SWING_EAST);
 
         assertThat(countLiving(simulation, Enemy.class)).isEqualTo(1);
     }
@@ -142,7 +188,7 @@ class ChainsawTest {
         float apartAtTheKill = stepUntilKilled(simulation, commander, enemy);
         steps(simulation, ticksIn(MELEE_ACTIVE), SWING_EAST);
 
-        assertThat(apartAtTheKill).isGreaterThan(MELEE_REACH + MELEE_RADIUS + ENEMY_RADIUS);
+        assertThat(apartAtTheKill).isGreaterThan(MELEE_REACH + MELEE_SAW_RADIUS + ENEMY_RADIUS);
         assertThat(killed(commander)).isFalse();
         assertThat(distanceBetween(commander, enemy)).isCloseTo(COMMANDER_RADIUS + ENEMY_RADIUS, Offset.offset(0.01f));
     }
@@ -173,7 +219,7 @@ class ChainsawTest {
 
     /** Swings until the enemy is killed, and says how far apart the two were on that tick. */
     private static float stepUntilKilled(Simulation simulation, Entity commander, Entity enemy) {
-        for (int i = 0; i < ticksIn(MELEE_ACTIVE) + 2; i++) {
+        for (int i = 0; i < ticksIn(MELEE_SAW_ACTIVE) + 2; i++) {
             simulation.step(SWING_EAST);
             if (killed(enemy)) {
                 return distanceBetween(commander, enemy);
