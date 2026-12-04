@@ -112,7 +112,29 @@ public final class Weapon implements Component, Pool.Poolable {
 
     public int recoilTicks;
 
-    public float recoilDecay;
+    /** How long a kick lasts, in seconds of whole ticks: what its speed bleeds off over, whatever folds the speed. */
+    public float recoilSeconds;
+
+    /**
+     * How many shots one pull fires one after another before upgrades - its burst - and how many ticks apart. One shot
+     * for every gun as it is defined; the gap is the gun's and nothing moves it.
+     */
+    public int burstShots = 1;
+
+    public int burstGapTicks;
+
+    /** Runtime: the shots of the pull last fired still to leave, and ticks until the next does; zero for none. */
+    public int burstLeft;
+
+    public int burstWaitTicks;
+
+    /** Runtime: which way the burst's next shot leaves - the pull's aim, steered by whoever still aims it. */
+    public float burstAimX;
+
+    public float burstAimY;
+
+    /** Runtime: whose tally a kill by the burst's shots counts for (G0044), as the pull that started it said. */
+    public int burstCredit = Tally.NOBODY;
 
     /**
      * How hard one pull shakes the ground where it is fired, how far that is felt and for how long. Zero
@@ -183,7 +205,7 @@ public final class Weapon implements Component, Pool.Poolable {
         this.blastHarm = def.blastHarm();
         this.recoilSpeed = def.recoilSpeed();
         this.recoilTicks = Ticks.of(def.recoilSeconds(), tickSeconds);
-        this.recoilDecay = recoilTicks > 0 ? recoilSpeed / (recoilTicks * tickSeconds) : 0f;
+        this.recoilSeconds = recoilTicks * tickSeconds;
         this.shakeStrength = def.shake().shakes() ? def.shake().strength() : 0f;
         this.shakeRadius = def.shake().radius();
         this.shakeTicks = Ticks.of(def.shake().seconds(), tickSeconds);
@@ -191,12 +213,24 @@ public final class Weapon implements Component, Pool.Poolable {
         this.heatCoolPerSecond = def.heat().coolPerSecond();
         this.heatResumeBelow = def.heat().resumeBelow();
         this.limpet = def.limpet();
+        this.burstShots = def.burst().shots();
+        this.burstGapTicks = Ticks.of(def.burst().gapSeconds(), tickSeconds);
+        this.burstLeft = 0;
+        this.burstWaitTicks = 0;
+        this.burstAimX = 0f;
+        this.burstAimY = 0f;
+        this.burstCredit = Tally.NOBODY;
         this.nextMuzzleRight = true;
         return this;
     }
 
     public boolean ready() {
         return remainingTicks <= 0;
+    }
+
+    /** True while a burst it started has shots still to leave. */
+    public boolean bursting() {
+        return burstLeft > 0;
     }
 
     @Override
@@ -231,7 +265,14 @@ public final class Weapon implements Component, Pool.Poolable {
         blastHarm = Harm.DOWN;
         recoilSpeed = 0f;
         recoilTicks = 0;
-        recoilDecay = 0f;
+        recoilSeconds = 0f;
+        burstShots = 1;
+        burstGapTicks = 0;
+        burstLeft = 0;
+        burstWaitTicks = 0;
+        burstAimX = 0f;
+        burstAimY = 0f;
+        burstCredit = Tally.NOBODY;
         shakeStrength = 0f;
         shakeRadius = 0f;
         shakeTicks = 0;

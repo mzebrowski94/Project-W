@@ -136,6 +136,8 @@ public final class CooldownSystem extends EntitySystem {
         for (int i = 0; i < weapons.size(); i++) {
             Weapon weapon = WEAPON.get(weapons.get(i));
             weapon.remainingTicks = countDown(weapon.remainingTicks);
+            // The gap inside a burst; whether its next shot leaves is the shooter's, through Guns.follow.
+            weapon.burstWaitTicks = countDown(weapon.burstWaitTicks);
         }
         for (int i = 0; i < melees.size(); i++) {
             Melee melee = MELEE.get(melees.get(i));

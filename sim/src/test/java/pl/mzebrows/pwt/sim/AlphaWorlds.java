@@ -30,6 +30,7 @@ import pl.mzebrows.pwt.sim.def.ArmouryDef;
 import pl.mzebrows.pwt.sim.def.AvoidanceDef;
 import pl.mzebrows.pwt.sim.def.BarrageDef;
 import pl.mzebrows.pwt.sim.def.BurrowDef;
+import pl.mzebrows.pwt.sim.def.BurstDef;
 import pl.mzebrows.pwt.sim.def.Chances;
 import pl.mzebrows.pwt.sim.def.CycleDef;
 import pl.mzebrows.pwt.sim.def.Defs;
@@ -1324,34 +1325,38 @@ public final class AlphaWorlds {
                         .put(
                                 WeaponKind.SIDEARM,
                                 new WeaponDef(
-                                        COOLDOWN,
-                                        PROJECTILE_SPEED,
-                                        PROJECTILE_RADIUS,
-                                        0f,
-                                        WEAPON_DAMAGE,
-                                        1,
-                                        0f,
-                                        Look.PROJECTILE,
-                                        0f,
-                                        SlickDef.off(),
-                                        HeatDef.none(),
-                                        0f,
-                                        0f,
-                                        1f,
-                                        0f,
-                                        1f,
-                                        0f,
-                                        0f,
-                                        0f,
-                                        0f,
-                                        Harm.WOUND,
-                                        Harm.DOWN,
-                                        0f,
-                                        0f,
-                                        0,
-                                        ShakeDef.off(),
-                                        0,
-                                        WeaponType.BALLISTIC))
+                                                COOLDOWN,
+                                                PROJECTILE_SPEED,
+                                                PROJECTILE_RADIUS,
+                                                0f,
+                                                WEAPON_DAMAGE,
+                                                1,
+                                                0f,
+                                                Look.PROJECTILE,
+                                                0f,
+                                                SlickDef.off(),
+                                                HeatDef.none(),
+                                                0f,
+                                                0f,
+                                                1f,
+                                                0f,
+                                                1f,
+                                                0f,
+                                                0f,
+                                                0f,
+                                                0f,
+                                                Harm.WOUND,
+                                                Harm.DOWN,
+                                                0f,
+                                                0f,
+                                                0,
+                                                ShakeDef.off(),
+                                                0,
+                                                WeaponType.BALLISTIC)
+                                        // Cold and kicking nobody until Burst Fire gives it heat and a kick.
+                                        .withHeat(new HeatDef(0f, SIDEARM_COOL_PER_SECOND, 0f))
+                                        .withRecoilSeconds(SIDEARM_KICK_SECONDS)
+                                        .withBurst(new BurstDef(1, BURST_GAP)))
                         .put(
                                 WeaponKind.SPIT,
                                 new WeaponDef(
@@ -1964,6 +1969,24 @@ public final class AlphaWorlds {
                 .put(UpgradeKind.LOOTER, off(1, new Effect.Count(Stat.CRATE_EXTRA, Target.CHOOSER, LOOTER_CARDS)))
                 .put(UpgradeKind.CHAINSAW, off(1, new Effect.Count(Stat.OUTER_SAW, Target.CHOOSER, 1)))
                 .put(
+                        UpgradeKind.BURST_FIRE,
+                        off(
+                                1,
+                                new Effect.Gun(WeaponKind.SIDEARM, Stat.BURST_SHOTS, Target.CHOOSER, BURST_FIRE_SHOTS),
+                                new Effect.Gun(
+                                        WeaponKind.SIDEARM,
+                                        Stat.FIRE_COOLDOWN,
+                                        Target.CHOOSER,
+                                        BURST_FIRE_COOLDOWN_PERCENT),
+                                new Effect.Gun(
+                                        WeaponKind.SIDEARM, Stat.SHOT_SPEED, Target.CHOOSER, BURST_FIRE_SPEED_PERCENT),
+                                new Effect.Gun(
+                                        WeaponKind.SIDEARM,
+                                        Stat.HEAT_PER_SHOT,
+                                        Target.CHOOSER,
+                                        BURST_FIRE_HEAT_PERCENT),
+                                new Effect.Gun(WeaponKind.SIDEARM, Stat.KICK, Target.CHOOSER, (int) BURST_FIRE_KICK)))
+                .put(
                         UpgradeKind.ENGINEER,
                         off(
                                 2,
@@ -2058,6 +2081,20 @@ public final class AlphaWorlds {
 
     /** What one rank of Engineer takes off a sentry's gun's cooldown, in percent (G0129). */
     public static final int ENGINEER_PERCENT = -20;
+
+    /** The sidearm's gap between the shots of a burst, its kick's length and how fast its heat comes off. */
+    public static final float BURST_GAP = 0.06f;
+
+    public static final float SIDEARM_KICK_SECONDS = 0.08f;
+    public static final float SIDEARM_COOL_PER_SECOND = 0.35f;
+
+    /** What Burst Fire adds to the sidearm: shots a pull, percent cooldown and speed, percent heat a shot, kick. */
+    public static final int BURST_FIRE_SHOTS = 2;
+
+    public static final int BURST_FIRE_COOLDOWN_PERCENT = 50;
+    public static final int BURST_FIRE_SPEED_PERCENT = 50;
+    public static final int BURST_FIRE_HEAT_PERCENT = 13;
+    public static final float BURST_FIRE_KICK = 8f;
 
     public static final int PANTERA_PERCENT = -13;
 

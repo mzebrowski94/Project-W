@@ -41,6 +41,9 @@ public final class Modifiers {
     private final Defs<UpgradeKind, UpgradeDef> catalogue;
     private final Defs<Stat, StatDef> stats;
 
+    /** One whole amount of {@code HEAT_PER_SHOT}: a percent of the bar. */
+    private static final float PERCENT_OF_THE_BAR = 0.01f;
+
     /** The narrowings a stat's sum is kept for: none, then every gun, then every card. */
     private static final int NARROWINGS = 1 + Math.max(WeaponKind.values().length, PickupKind.values().length);
 
@@ -83,6 +86,39 @@ public final class Modifiers {
     public int gunDamage(Entity who, WeaponKind gun, int base) {
         StatDef stat = stats.of(Stat.GUN_DAMAGE);
         return Fold.scaleWhole(base, sum(Stat.GUN_DAMAGE, who, gun, null), stat.minPercent(), stat.maxPercent());
+    }
+
+    /** How many shots one pull of this gun fires one after another: its burst. */
+    @Reads(Stat.BURST_SHOTS)
+    public int burstShots(Entity who, WeaponKind gun, int base) {
+        return Fold.count(
+                base,
+                sum(Stat.BURST_SHOTS, who, gun, null),
+                stats.of(Stat.BURST_SHOTS).min());
+    }
+
+    /** How fast this gun's shots fly, in world units per second. */
+    @Reads(Stat.SHOT_SPEED)
+    public float shotSpeed(Entity who, WeaponKind gun, float base) {
+        StatDef stat = stats.of(Stat.SHOT_SPEED);
+        return Fold.scale(base, sum(Stat.SHOT_SPEED, who, gun, null), stat.minPercent(), stat.maxPercent());
+    }
+
+    /** What one shot of this gun adds to its holder's heat bar, as a fraction of the bar. */
+    @Reads(Stat.HEAT_PER_SHOT)
+    public float heatPerShot(Entity who, WeaponKind gun, float base) {
+        return Fold.add(
+                base,
+                sum(Stat.HEAT_PER_SHOT, who, gun, null),
+                stats.of(Stat.HEAT_PER_SHOT).min(),
+                PERCENT_OF_THE_BAR);
+    }
+
+    /** How hard one pull of this gun throws whoever fires it back, in world units per second. */
+    @Reads(Stat.KICK)
+    public float kickSpeed(Entity who, WeaponKind gun, float base) {
+        return Fold.add(
+                base, sum(Stat.KICK, who, gun, null), stats.of(Stat.KICK).min(), 1f);
     }
 
     /** How many men a crate of reinforcements lands. The side's number: no one entity reads it. */
@@ -420,7 +456,7 @@ public final class Modifiers {
                 scale.stat() == stat && who != null && Scope.reaches(scale.target(), who, slot) ? scale.percent() : 0;
             case Effect.Gun only ->
                 only.stat() == stat && only.gun() == gun && who != null && Scope.reaches(only.target(), who, slot)
-                        ? only.percent()
+                        ? only.amount()
                         : 0;
             case Effect.Breed breed ->
                 breed.stat() == stat && who != null && Scope.reaches(breed.strain(), who) ? breed.percent() : 0;

@@ -71,6 +71,8 @@ import lombok.With;
  * @param muzzleClearance how much further clear of its holder's body its shots leave, past {@code sim.muzzleGap}, in world
  *     units; zero on every gun but one whose shot is on nobody's side and would go off on the man walking after it - the
  *     plasma cannon's orb (G0128)
+ * @param burst the shots one pull fires one after another, and the gap between them; {@link BurstDef#off()} - one shot
+ *     - for every gun, and Burst Fire's gun effects are what make the sidearm's three
  */
 @With
 public record WeaponDef(
@@ -106,7 +108,8 @@ public record WeaponDef(
         float stepOff,
         int blastDamage,
         BeamDef beam,
-        float muzzleClearance) {
+        float muzzleClearance,
+        BurstDef burst) {
 
     /** The widest a cone may be before "roughly where it was pointed" stops meaning anything. */
     private static final float WIDEST_SPREAD = 180f;
@@ -153,6 +156,78 @@ public record WeaponDef(
             throw new IllegalArgumentException(
                     "a gun that throws a limpet throws one and nothing else: no blastRadius, pellets, bounces or pierce");
         }
+    }
+
+    /** Every gun: the same, firing one shot a pull, which is what every gun declares before an upgrade. */
+    public WeaponDef(
+            float cooldownSeconds,
+            float projectileSpeed,
+            float projectileRadius,
+            float projectileRange,
+            int damage,
+            int pellets,
+            float spreadDegrees,
+            Look projectileLook,
+            float blastRadius,
+            SlickDef slicks,
+            HeatDef heat,
+            float muzzleOffset,
+            float pierceIntervalSeconds,
+            float slowFactor,
+            float slowSeconds,
+            float selfSlowFactor,
+            float selfSlowSeconds,
+            float trailLength,
+            float bloatPerShot,
+            float stunSeconds,
+            Harm harm,
+            Harm blastHarm,
+            float recoilSpeed,
+            float recoilSeconds,
+            int stunAfterHits,
+            ShakeDef shake,
+            int bounces,
+            WeaponType type,
+            LimpetDef limpet,
+            float stepOff,
+            int blastDamage,
+            BeamDef beam,
+            float muzzleClearance) {
+        this(
+                cooldownSeconds,
+                projectileSpeed,
+                projectileRadius,
+                projectileRange,
+                damage,
+                pellets,
+                spreadDegrees,
+                projectileLook,
+                blastRadius,
+                slicks,
+                heat,
+                muzzleOffset,
+                pierceIntervalSeconds,
+                slowFactor,
+                slowSeconds,
+                selfSlowFactor,
+                selfSlowSeconds,
+                trailLength,
+                bloatPerShot,
+                stunSeconds,
+                harm,
+                blastHarm,
+                recoilSpeed,
+                recoilSeconds,
+                stunAfterHits,
+                shake,
+                bounces,
+                type,
+                limpet,
+                stepOff,
+                blastDamage,
+                beam,
+                muzzleClearance,
+                BurstDef.off());
     }
 
     /**

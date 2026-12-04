@@ -2,6 +2,7 @@ package pl.mzebrows.pwt.sim.system.combat;
 
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.Entity;
+import pl.mzebrows.pwt.sim.Life;
 import pl.mzebrows.pwt.sim.Rng;
 import pl.mzebrows.pwt.sim.Spawner;
 import pl.mzebrows.pwt.sim.component.Body;
@@ -32,6 +33,12 @@ import pl.mzebrows.pwt.sim.system.upgrade.Modifiers;
  * is only what the firer cannot: which way, whose tally a kill counts for (a turret's is its crew's,
  * G0044), and - for a creature that fires faster up close - the cooldown. Something with no
  * {@link Heat} never runs hot.
+ *
+ * <p>A pull may start a <strong>burst</strong>: shots that leave one after another, a gun's gap apart, each along
+ * the aim as it leaves. The pull fires the first and pays the pull's costs; {@link #follow} fires the rest, one a
+ * gap, paying only their heat - so every shooter that pulls a trigger also calls it once a tick, and a shooter whose
+ * aim moves steers what is still to leave ({@link #steer}). A started burst always finishes, through its own kick, and
+ * the next pull waits for it ({@link #ready}); only a man off his feet fires no more of it.
  *
  * <p>One per simulation, built with the shared scatter stream, so every pellet any shooter throws is
  * drawn from the one place.
@@ -85,9 +92,13 @@ public final class Guns {
                 + weapon.projectileRange;
     }
 
-    /** Whether this thing may fire at all this tick: the gun is off cooldown and has not stopped itself. */
+    /**
+     * Whether this thing may fire at all this tick: the gun is off cooldown, its last burst has finished and it has not
+     * stopped itself.
+     */
     public boolean ready(Entity firer) {
-        if (!WEAPON.get(firer).ready()) {
+        Weapon weapon = WEAPON.get(firer);
+        if (!weapon.ready() || weapon.bursting()) {
             return false;
         }
         return !HEAT.has(firer) || !HEAT.get(firer).locked;
@@ -108,6 +119,44 @@ public final class Guns {
     public void pull(Entity firer, float aimX, float aimY, int credit, int cooldownTicks) {
         volley(firer, aimX, aimY, credit);
         spend(firer, aimX, aimY, cooldownTicks);
+        Weapon weapon = WEAPON.get(firer);
+        weapon.burstLeft = modifiers.burstShots(firer, weapon.kind, weapon.burstShots) - 1;
+        weapon.burstWaitTicks = weapon.burstGapTicks;
+        weapon.burstAimX = aimX;
+        weapon.burstAimY = aimY;
+        weapon.burstCredit = credit;
+    }
+
+    /**
+     * The next shot of the firer's burst, once its gap has run: along the burst's aim as it stands, charged its heat
+     * and nothing else - no cooldown, no kick. Called once a tick by every shooter that pulls, before it asks {@link
+     * #ready}; does nothing with no burst under way. A man off his feet fires no more of his.
+     */
+    public void follow(Entity firer) {
+        Weapon weapon = WEAPON.get(firer);
+        if (!weapon.bursting()) {
+            return;
+        }
+        if (Life.down(firer)) {
+            weapon.burstLeft = 0;
+            return;
+        }
+        if (weapon.burstWaitTicks > 0) {
+            return;
+        }
+        volley(firer, weapon.burstAimX, weapon.burstAimY, weapon.burstCredit);
+        heat(firer, weapon);
+        weapon.burstLeft--;
+        weapon.burstWaitTicks = weapon.burstGapTicks;
+    }
+
+    /** Points what is left of the firer's burst along this aim, a unit vector: each shot leaves along his aim as it is fired. */
+    public void steer(Entity firer, float aimX, float aimY) {
+        Weapon weapon = WEAPON.get(firer);
+        if (weapon.bursting()) {
+            weapon.burstAimX = aimX;
+            weapon.burstAimY = aimY;
+        }
     }
 
     /**
@@ -145,6 +194,7 @@ public final class Guns {
         int beam = weapon.beam.enabled()
                 ? scaled(firer, weapon, weapons.of(weapon.beam.gun()).damage())
                 : 0;
+        float speed = modifiers.shotSpeed(firer, weapon.kind, weapon.projectileSpeed);
         for (int pellet = 0; pellet < pellets; pellet++) {
             float directionX = aimX;
             float directionY = aimY;
@@ -164,6 +214,7 @@ public final class Guns {
                         directionX,
                         directionY,
                         weapon,
+                        speed,
                         blast,
                         HANDLE.has(firer) ? HANDLE.get(firer).id : Handle.NOBODY,
                         FACTION.get(firer).side,
@@ -176,6 +227,7 @@ public final class Guns {
                     directionX,
                     directionY,
                     weapon,
+                    speed,
                     damage,
                     blast,
                     beam,
@@ -208,9 +260,7 @@ public final class Guns {
                 ? Math.round(cooldownTicks * VITALITY.get(firer).cooldownFactor())
                 : cooldownTicks;
         weapon.remainingTicks = modifiers.fireCooldownTicks(firer, weapon.kind, base);
-        if (HEAT.has(firer)) {
-            HEAT.get(firer).spend(weapon.heatPerShot);
-        }
+        heat(firer, weapon);
         if (SLOWED.has(firer)) {
             SLOWED.get(firer).apply(weapon.selfSlowFactor, weapon.selfSlowTicks);
         }
@@ -222,19 +272,34 @@ public final class Guns {
     }
 
     /**
+     * What one shot - a pull's, or a later one of its burst - adds to its holder's heat: the one place {@code
+     * HEAT_PER_SHOT} is read. Something with no {@link Heat} never runs hot.
+     */
+    private void heat(Entity firer, Weapon weapon) {
+        if (HEAT.has(firer)) {
+            HEAT.get(firer).spend(modifiers.heatPerShot(firer, weapon.kind, weapon.heatPerShot));
+        }
+    }
+
+    /**
      * Throws the shooter back along his aim, as a blow throws what it lands on - his velocity for now,
      * his control for as long as it lasts, bleeding off as it goes - but it is not a blow: nothing lands,
      * so no shield breaks and nothing is provoked. Something that is not moved by a throw - a mount, the
-     * boss - is not moved by this one.
+     * boss - is not moved by this one. Once a pull, so a burst kicks at its first shot alone; the one place {@code
+     * KICK} is read.
      */
-    private static void kick(Entity firer, Weapon weapon, float aimX, float aimY) {
-        if (weapon.recoilSpeed <= 0f || weapon.recoilTicks <= 0 || !VELOCITY.has(firer) || !STUNNED.has(firer)) {
+    private void kick(Entity firer, Weapon weapon, float aimX, float aimY) {
+        if (weapon.recoilTicks <= 0 || !VELOCITY.has(firer) || !STUNNED.has(firer)) {
             return;
         }
         if (COLLIDER.has(firer) && !COLLIDER.get(firer).movable) {
             return;
         }
-        VELOCITY.get(firer).set(-aimX * weapon.recoilSpeed, -aimY * weapon.recoilSpeed);
-        STUNNED.get(firer).apply(weapon.recoilTicks, weapon.recoilDecay);
+        float speed = modifiers.kickSpeed(firer, weapon.kind, weapon.recoilSpeed);
+        if (speed <= 0f) {
+            return;
+        }
+        VELOCITY.get(firer).set(-aimX * speed, -aimY * speed);
+        STUNNED.get(firer).apply(weapon.recoilTicks, speed / weapon.recoilSeconds);
     }
 }

@@ -121,6 +121,7 @@ public final class SentrySystem extends EntitySystem {
                 goOff(entity, sentry);
                 continue;
             }
+            guns.follow(entity);
             work(entity, sentry, deltaTime);
         }
     }

@@ -399,7 +399,7 @@ public final class TopBarPainter {
             UpgradeKind kind = player.cards[i];
             card[0] = TextFit.fit(cardText.title(kind, player.cardRanks[i]), columns);
             for (int e = 0; e < CardText.EFFECT_LINES; e++) {
-                card[1 + e] = TextFit.fit(cardText.effect(upgrades, kind, e), columns);
+                card[1 + e] = TextFit.fit(cardText.effect(upgrades, kind, e, columns), columns);
             }
             String hint = i == draft.highlighted()
                     ? strings.format("ui.draft.take", hints.take(), hints.close())

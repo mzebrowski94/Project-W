@@ -10,6 +10,24 @@ public enum Stat {
     FIRE_COOLDOWN(Form.SCALE, Reader.GUN),
     /** What each shot of one pull does. Read once per volley. */
     GUN_DAMAGE(Form.SCALE, Reader.GUN),
+    /**
+     * How many shots one pull fires one after another - its burst; one for every gun until a gun effect adds some
+     * (Burst Fire). Read where a pull starts its burst.
+     */
+    BURST_SHOTS(Form.COUNT, Reader.GUN),
+    /** How fast a gun's shots fly. Read once per volley. */
+    SHOT_SPEED(Form.SCALE, Reader.GUN),
+    /**
+     * What one shot adds to its holder's heat bar, in whole percent of the bar, on top of the gun's own. Only ever
+     * added, and only by a gun effect naming the one gun it heats (Burst Fire's sidearm): no upgrade lowers heat or
+     * heats every gun at once. Read where a shot is charged.
+     */
+    HEAT_PER_SHOT(Form.COUNT, Reader.GUN),
+    /**
+     * How hard one pull throws whoever fires it back along his aim, in world units per second, on top of the gun's
+     * own recoil - the kick. Read where the kick is given.
+     */
+    KICK(Form.COUNT, Reader.GUN),
     /** How many men a crate of reinforcements is worth. Read where the crate is spent. */
     MEN_PER_CRATE(Form.COUNT, Reader.SIDE),
     /** How many men past its starting size the squad may hold. Read where a man is landed. */

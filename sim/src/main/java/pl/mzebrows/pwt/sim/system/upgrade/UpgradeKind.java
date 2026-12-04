@@ -63,5 +63,10 @@ public enum UpgradeKind {
      * The chooser's hand strike swings two saws on one arc, the second further out, sharing the swing's one blow:
      * reach, not a second blow. Personal.
      */
-    CHAINSAW
+    CHAINSAW,
+    /**
+     * The chooser's sidearm fires a burst - three shots one after another for one pull - faster, slower between bursts,
+     * running hot and kicking lightly. Numbers on the gun, moved by gun effects. Personal.
+     */
+    BURST_FIRE
 }
