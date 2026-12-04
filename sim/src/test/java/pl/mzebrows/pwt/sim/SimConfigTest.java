@@ -22,6 +22,7 @@ import pl.mzebrows.pwt.sim.component.Upgrades;
 import pl.mzebrows.pwt.sim.def.Grant;
 import pl.mzebrows.pwt.sim.def.GroundDef;
 import pl.mzebrows.pwt.sim.def.Harm;
+import pl.mzebrows.pwt.sim.def.HeatDef;
 import pl.mzebrows.pwt.sim.def.PerceptionDef;
 import pl.mzebrows.pwt.sim.def.PickupKind;
 import pl.mzebrows.pwt.sim.def.Side;
@@ -511,6 +512,45 @@ class SimConfigTest {
     }
 
     /**
+     * <strong>Burst Fire's heat is about five bursts fired back to back, then a reload</strong>: the fifth burst
+     * fired as soon as it is ready stops the sidearm and the fourth never does, and stopped, it waits for the bar to
+     * cool all the way down, as the shotgun's does - so it is never the gun held down instead of the beam. Its kick is
+     * lighter than the shotgun's. Read through the fold the game uses, for the chooser holding Burst Fire alone.
+     */
+    @ParameterizedTest
+    @MethodSource("everyTier")
+    void stopsTheSidearmOnTheFifthBurstFiredBackToBackAndReloadsIt(SimConfig config) {
+        Simulation world = new Simulation(config);
+        world.engine()
+                .getEntitiesFor(Family.all(Upgrades.class).get())
+                .first()
+                .getComponent(Upgrades.class)
+                .held
+                .add(new Upgrades.Held(UpgradeKind.BURST_FIRE, 0, 1));
+        Entity commander = world.spawnCommander(10f, 10f, 0);
+        Modifiers modifiers = new Modifiers(world.engine(), config);
+        WeaponDef sidearm = config.weapon(WeaponKind.SIDEARM);
+        WeaponDef shotgun = config.weapon(WeaponKind.SHOTGUN);
+        int shots = modifiers.burstShots(
+                commander, WeaponKind.SIDEARM, sidearm.burst().shots());
+        int gap = Ticks.of(sidearm.burst().gapSeconds(), config.tickSeconds());
+        int between = modifiers.fireCooldownTicks(
+                commander, WeaponKind.SIDEARM, Ticks.of(sidearm.cooldownSeconds(), config.tickSeconds()));
+        float perShot = modifiers.heatPerShot(
+                commander, WeaponKind.SIDEARM, sidearm.heat().perShot());
+
+        assertThat(sidearm.heat().perShot())
+                .as("the plain sidearm never runs hot")
+                .isZero();
+        assertThat(burstsBeforeTheStop(config, sidearm.heat(), perShot, shots, gap, between))
+                .isEqualTo(5);
+        assertThat(sidearm.heat().resumeBelow()).as("stopped, it reloads").isZero();
+        assertThat(modifiers.kickSpeed(commander, WeaponKind.SIDEARM, sidearm.recoilSpeed()) * sidearm.recoilSeconds())
+                .isPositive()
+                .isLessThan(shotgun.recoilSpeed() * shotgun.recoilSeconds());
+    }
+
+    /**
      * Every gun a man can be armed with - the sidearm and whatever a crate holds - has a weapon type, so
      * whatever names a type reaches every gun he can carry; nothing found falls through it as none.
      */
@@ -576,6 +616,27 @@ class SimConfigTest {
             }
         }
         return pulls;
+    }
+
+    /**
+     * How many bursts of {@code shots}, {@code gap} ticks apart and a burst begun every {@code between} ticks, a gun
+     * makes before it stops itself, cooling a tick at a time; a large number for one that never stops. A burst
+     * started finishes, so the stop may land inside one.
+     */
+    private static int burstsBeforeTheStop(
+            SimConfig config, HeatDef heatDef, float perShot, int shots, int gap, int between) {
+        Heat heat = new Heat();
+        int bursts = 0;
+        while (!heat.locked && bursts < 1000) {
+            bursts++;
+            for (int tick = 0; tick < between; tick++) {
+                if (tick % Math.max(gap, 1) == 0 && tick / Math.max(gap, 1) < shots) {
+                    heat.spend(perShot);
+                }
+                heat.cool(heatDef.coolPerSecond(), heatDef.resumeBelow(), config.tickSeconds());
+            }
+        }
+        return bursts;
     }
 
     /**
@@ -662,6 +723,21 @@ class SimConfigTest {
 
         assertThatThrownBy(() -> config.withMelee(config.melee().withClinchCarryDecay(HUGE_DECAY)))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    /**
+     * <strong>No upgrade ever lowers heat, and none heats every gun at once</strong>: heat per shot is added only, and
+     * only by a gun effect naming the one gun it heats - so Weapon Handling's shorter wait stays a rate and never a
+     * hose, and a hot gun overheats sooner rather than later.
+     */
+    @Test
+    void refusesAnEffectThatLowersHeatOrHeatsEveryGunAtOnce() {
+        assertThatThrownBy(() -> new Effect.Gun(WeaponKind.LASER, Stat.HEAT_PER_SHOT, Target.TEAM, -5))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new Effect.Count(Stat.HEAT_PER_SHOT, Target.CHOOSER, 5))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatCode(() -> new Effect.Gun(WeaponKind.SIDEARM, Stat.HEAT_PER_SHOT, Target.CHOOSER, 5))
+                .doesNotThrowAnyException();
     }
 
     /** Chainsaw's outer saw declares a carry of its own, and it is held to the longer stride that saw can leave. */

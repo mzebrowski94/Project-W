@@ -155,6 +155,8 @@ public final class TrooperCombatSystem extends EntitySystem {
         fileTheLeapers();
         for (int i = 0; i < troopers.size(); i++) {
             Entity entity = troopers.get(i);
+            // A burst his last pull started finishes, whatever holds him now (Guns.follow).
+            guns.follow(entity);
             if (Drivers.gripped(entity)) {
                 struggle(entity, deltaTime);
                 continue;

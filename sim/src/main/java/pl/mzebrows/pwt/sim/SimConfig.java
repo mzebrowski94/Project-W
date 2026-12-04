@@ -346,9 +346,11 @@ public record SimConfig(
         // Fire is an ordinary body; the widest is the one the widest explosion leaves.
         largest = Math.max(largest, fire.forBlast(largestBlastRadius()).radius());
         largest = Math.max(largest, blood.radius());
+        // As fast as an upgrade may make a shot fly (SHOT_SPEED), so a faster shot is never one the grid drops.
+        float fastest = (100 + stats.of(Stat.SHOT_SPEED).maxPercent()) / 100f;
         for (WeaponDef gun : weapons.values()) {
             // A shot is swept and filed at the middle of its path: its radius plus half a tick's travel.
-            largest = Math.max(largest, gun.projectileRadius() + gun.projectileSpeed() * tickSeconds * 0.5f);
+            largest = Math.max(largest, gun.projectileRadius() + gun.projectileSpeed() * fastest * tickSeconds * 0.5f);
             // Ruined ground is an ordinary body in the pairwise path, unlike a blast.
             largest = Math.max(largest, gun.slicks().radius());
         }

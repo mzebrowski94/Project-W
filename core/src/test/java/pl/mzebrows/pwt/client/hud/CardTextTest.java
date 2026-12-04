@@ -59,6 +59,20 @@ class CardTextTest {
         assertThat(TEXT.lines(heavy)).containsExactly("FLAMER/BAZOOKA/LIMPET DMG +15%");
     }
 
+    /** Burst Fire's five numbers on the sidearm: the gun named once, its effects packed into the card's two lines. */
+    @Test
+    void namesTheGunOnceForARunOfEffectsOnItPackedToTheCardsWidth() {
+        List<Effect> burst = List.of(
+                new Effect.Gun(WeaponKind.SIDEARM, Stat.BURST_SHOTS, Target.CHOOSER, 2),
+                new Effect.Gun(WeaponKind.SIDEARM, Stat.FIRE_COOLDOWN, Target.CHOOSER, 50),
+                new Effect.Gun(WeaponKind.SIDEARM, Stat.SHOT_SPEED, Target.CHOOSER, 50),
+                new Effect.Gun(WeaponKind.SIDEARM, Stat.HEAT_PER_SHOT, Target.CHOOSER, 13),
+                new Effect.Gun(WeaponKind.SIDEARM, Stat.KICK, Target.CHOOSER, 8));
+
+        assertThat(TEXT.lines(burst, 30))
+                .containsExactly("OWN SIDEARM BURST +2 WAIT +50%", "SPEED +50% HEAT +13% KICK +8");
+    }
+
     @Test
     void keepsGunEffectsThatDifferInTheirNumberOnLinesOfTheirOwn() {
         List<Effect> apart = List.of(
@@ -81,7 +95,7 @@ class CardTextTest {
             UpgradeDef def = SimConfig.defaults().upgrades().of(kind);
             List<String> lines = new ArrayList<>();
             lines.add(TEXT.title(kind, def.ranks()));
-            List<String> effects = TEXT.lines(def.effects());
+            List<String> effects = TEXT.lines(def.effects(), columns);
             lines.addAll(effects);
 
             if (def.side() == Side.PLAYER) {

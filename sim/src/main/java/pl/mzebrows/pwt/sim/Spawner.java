@@ -1225,6 +1225,7 @@ public final class Spawner {
                 directionX,
                 directionY,
                 weapon,
+                weapon.projectileSpeed,
                 damage,
                 weapon.blastDamage,
                 beamDamage,
@@ -1235,7 +1236,8 @@ public final class Spawner {
 
     /**
      * The same, flying {@code range} rather than the gun's own reach - a stepped pattern's shot, stopping short
-     * along the way to its aim (G0073). Zero flies until it hits something.
+     * along the way to its aim (G0073). Zero flies until it hits something. {@code speed} is what the shooter read
+     * for the whole pull, as {@code damage} is.
      */
     public Entity spawnProjectile(
             float x,
@@ -1243,6 +1245,7 @@ public final class Spawner {
             float directionX,
             float directionY,
             Weapon weapon,
+            float speed,
             int damage,
             int blastDamage,
             int beamDamage,
@@ -1254,7 +1257,7 @@ public final class Spawner {
                 y,
                 directionX,
                 directionY,
-                weapon.projectileSpeed,
+                speed,
                 weapon.projectileRadius,
                 range,
                 damage,
@@ -1391,7 +1394,18 @@ public final class Spawner {
             throw new IllegalArgumentException(gun + " is no gun's beam");
         }
         Entity shot = spawnProjectile(
-                x, y, directionX, directionY, beam, damage, beam.blastDamage, 0, side, credit, beam.projectileRange);
+                x,
+                y,
+                directionX,
+                directionY,
+                beam,
+                beam.projectileSpeed,
+                damage,
+                beam.blastDamage,
+                0,
+                side,
+                credit,
+                beam.projectileRange);
         shot.getComponent(Projectile.class).beamedFrom(beamedFrom);
         return shot;
     }
@@ -1414,11 +1428,24 @@ public final class Spawner {
         if (lance == null) {
             throw new IllegalArgumentException(gun + " is no gun's lance");
         }
-        return spawnProjectile(x, y, directionX, directionY, lance, damage, lance.blastDamage, 0, side, credit, range);
+        return spawnProjectile(
+                x,
+                y,
+                directionX,
+                directionY,
+                lance,
+                lance.projectileSpeed,
+                damage,
+                lance.blastDamage,
+                0,
+                side,
+                credit,
+                range);
     }
 
     /**
-     * Spawns a limpet thrown by {@code owner} from a gun that throws one (G0100), flying the gun's own speed and reach.
+     * Spawns a limpet thrown by {@code owner} from a gun that throws one (G0100), flying at {@code speed} - the gun's,
+     * as the thrower read it for the pull - and the gun's own reach.
      *
      * <p><strong>On nobody's side</strong>, as a mine is, so nothing hunts it and a blast catches it - it carries one
      * point of health for that and nothing else: non-solid and stopping no shot, so shots and claws pass through it.
@@ -1431,6 +1458,7 @@ public final class Spawner {
             float directionX,
             float directionY,
             Weapon weapon,
+            float speed,
             int blastDamage,
             long owner,
             Side side,
@@ -1449,8 +1477,7 @@ public final class Spawner {
         entity.add(engine.createComponent(Faction.class).set(Side.NEUTRAL));
         entity.add(engine.createComponent(Position.class).set(x, y));
         entity.add(engine.createComponent(PreviousPosition.class).set(x, y));
-        entity.add(engine.createComponent(Velocity.class)
-                .set(directionX * weapon.projectileSpeed, directionY * weapon.projectileSpeed));
+        entity.add(engine.createComponent(Velocity.class).set(directionX * speed, directionY * speed));
         entity.add(engine.createComponent(Body.class).set(weapon.projectileRadius));
         entity.add(engine.createComponent(Collider.class).set(false, true).stopsShots(false));
         entity.add(engine.createComponent(Health.class).set(1));

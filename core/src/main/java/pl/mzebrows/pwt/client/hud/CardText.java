@@ -23,7 +23,9 @@ import pl.mzebrows.pwt.ui.hud.RankText;
  *
  * <p>A run of gun effects alike but for the gun - one stat, one reach, one number - is one line naming every gun
  * ({@code ui.effect.guns.<stat>}, the names joined by {@code /}): Firepower's three heavy guns (G0127) on one
- * line of the two a card shows.
+ * line of the two a card shows. A run of gun effects on one gun, alike in reach, names the gun once and then each
+ * effect's short form ({@code ui.effect.short.<stat>}), packed into lines the card's width: Burst Fire's five numbers
+ * on the sidearm on the two lines a card shows.
  */
 final class CardText {
 
@@ -54,14 +56,22 @@ final class CardText {
         return name(kind) + " " + RankText.roman(rank);
     }
 
-    /** The line for this kind's effects at this place, or empty past its last. */
-    String effect(UpgradeView view, UpgradeKind kind, int index) {
-        List<String> lines = lines(view.effects(kind));
+    /** The line for this kind's effects at this place, on a card {@code columns} wide, or empty past its last. */
+    String effect(UpgradeView view, UpgradeKind kind, int index, int columns) {
+        List<String> lines = lines(view.effects(kind), columns);
         return index < lines.size() ? lines.get(index) : "";
     }
 
-    /** Every line these effects make on a card: one an effect, a run of gun effects alike but for the gun one line. */
+    /** The same, on a card as wide as it needs. */
     List<String> lines(List<Effect> effects) {
+        return lines(effects, Integer.MAX_VALUE);
+    }
+
+    /**
+     * Every line these effects make on a card {@code columns} wide: one an effect, a run of gun effects alike but for
+     * the gun one line, and a run on one gun as few lines as its short forms pack into.
+     */
+    List<String> lines(List<Effect> effects, int columns) {
         List<String> lines = new ArrayList<>();
         for (int i = 0; i < effects.size(); i++) {
             if (!(effects.get(i) instanceof Effect.Gun first)) {
@@ -75,21 +85,52 @@ final class CardText {
                     && effects.get(last + 1) instanceof Effect.Gun next
                     && next.stat() == first.stat()
                     && next.target() == first.target()
-                    && next.percent() == first.percent()) {
+                    && next.amount() == first.amount()) {
                 last++;
                 guns.append('/').append(strings.get("ui.weapon." + next.gun().name()));
             }
-            lines.add(
-                    last == i
-                            ? effect(first)
-                            : strings.format(
-                                    "ui.effect.guns." + first.stat().name(),
-                                    signed(first.percent()),
-                                    who(first.target()),
-                                    guns.toString()));
-            i = last;
+            if (last > i) {
+                lines.add(strings.format(
+                        "ui.effect.guns." + first.stat().name(),
+                        signed(first.amount()),
+                        who(first.target()),
+                        guns.toString()));
+                i = last;
+                continue;
+            }
+            int end = i;
+            while (end + 1 < effects.size()
+                    && effects.get(end + 1) instanceof Effect.Gun next
+                    && next.gun() == first.gun()
+                    && next.target() == first.target()) {
+                end++;
+            }
+            if (end == i) {
+                lines.add(effect(first));
+                continue;
+            }
+            pack(lines, effects, i, end, columns);
+            i = end;
         }
         return lines;
+    }
+
+    /** A run of gun effects on one gun: the gun named once, then each effect's short form, a new line where one is full. */
+    private void pack(List<String> lines, List<Effect> effects, int from, int to, int columns) {
+        Effect.Gun first = (Effect.Gun) effects.get(from);
+        StringBuilder line = new StringBuilder(who(first.target()))
+                .append(strings.get("ui.weapon." + first.gun().name()));
+        for (int i = from; i <= to; i++) {
+            Effect.Gun gun = (Effect.Gun) effects.get(i);
+            String part = strings.format("ui.effect.short." + gun.stat().name(), signed(gun.amount()), "", "");
+            if (line.length() + 1 + part.length() > columns) {
+                lines.add(line.toString());
+                line = new StringBuilder(part);
+            } else {
+                line.append(' ').append(part);
+            }
+        }
+        lines.add(line.toString());
     }
 
     String effect(Effect effect) {
@@ -109,7 +150,7 @@ final class CardText {
             case Effect.Gun gun ->
                 strings.format(
                         "ui.effect.gun." + gun.stat().name(),
-                        signed(gun.percent()),
+                        signed(gun.amount()),
                         who(gun.target()),
                         strings.get("ui.weapon." + gun.gun().name()));
             case Effect.Deal deal ->

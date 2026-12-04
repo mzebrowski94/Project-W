@@ -11,7 +11,7 @@ import pl.mzebrows.pwt.sim.def.WeaponKind;
  *
  * <p>Written in config as its name and its arguments: {@code scale fire_cooldown team -12},
  * {@code count men_per_crate side 1}, {@code chance aid_a_trooper squad 0.2},
- * {@code gun flamer gun_damage team 25}, {@code deal armoury_flamer 2}, {@code stock armoury_flamer 1},
+ * {@code gun flamer gun_damage team 25}, {@code gun sidearm burst_shots chooser 2}, {@code deal armoury_flamer 2}, {@code stock armoury_flamer 1},
  * {@code breed spitter fire_cooldown -15}.
  */
 public sealed interface Effect {
@@ -28,10 +28,14 @@ public sealed interface Effect {
         }
     }
 
-    /** A count moved by a whole amount. */
+    /** A count moved by a whole amount. A gun's count is not one: it names its gun, through {@link Gun}. */
     record Count(Stat stat, Target target, int amount) implements Effect {
         public Count {
             requireForm(stat, Stat.Form.COUNT);
+            if (stat.reader() == Stat.Reader.GUN) {
+                throw new IllegalArgumentException(
+                        stat + " is a gun's count, so it names the gun it moves: gun <gun> " + stat + " ...");
+            }
             requireReach(stat, target);
             requireSome(amount);
         }
@@ -47,15 +51,26 @@ public sealed interface Effect {
         }
     }
 
-    /** A gun's stat moved by a whole percentage, for that one gun only. */
-    record Gun(WeaponKind gun, Stat stat, Target target, int percent) implements Effect {
+    /**
+     * A gun's stat moved for that one gun only: by a whole percentage of its base for a scaled stat, by a whole amount
+     * for a count.
+     *
+     * @param amount whole percent for a scaled stat, a whole amount for a count; per rank
+     */
+    record Gun(WeaponKind gun, Stat stat, Target target, int amount) implements Effect {
         public Gun {
             if (stat.reader() != Stat.Reader.GUN) {
                 throw new IllegalArgumentException(stat + " is not a gun's, so no gun effect can name it");
             }
-            requireForm(stat, Stat.Form.SCALE);
+            if (stat.form() == Stat.Form.CHANCE) {
+                throw new IllegalArgumentException(stat + " is a chance, which no gun effect moves");
+            }
             requireReach(stat, target);
-            requireSome(percent);
+            requireSome(amount);
+            if (stat == Stat.HEAT_PER_SHOT && amount < 0) {
+                // Weapon Handling is a rate, not a hose, only while nothing cools a gun (upgrades.properties).
+                throw new IllegalArgumentException("no upgrade lowers heat: " + amount);
+            }
         }
     }
 

@@ -56,6 +56,17 @@ final class Fold {
     }
 
     /**
+     * A base that is not whole - a fraction of a heat bar, a speed - plus a sum of whole amounts of {@code unit} each,
+     * held at the stat's floor, which is in the same units.
+     */
+    static float add(float base, int amount, int min, float unit) {
+        if (amount == 0) {
+            return base;
+        }
+        return Math.max(min * unit, base + amount * unit);
+    }
+
+    /**
      * A chance per second plus a sum of chances per second, never below zero. A base of zero is a
      * behaviour switched off until something turns it up.
      */

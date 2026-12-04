@@ -86,6 +86,8 @@ public final class TurretSystem extends EntitySystem {
     public void update(float deltaTime) {
         for (int i = 0; i < stations.size(); i++) {
             TURRET.get(stations.get(i)).crewed = false;
+            // A burst the gun started finishes, crewed or not: the gun's, as its heat is (G0025).
+            guns.follow(stations.get(i));
         }
         for (int i = 0; i < riders.size(); i++) {
             Entity rider = riders.get(i);

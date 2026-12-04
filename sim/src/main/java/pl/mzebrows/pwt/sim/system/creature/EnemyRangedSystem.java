@@ -78,6 +78,8 @@ public final class EnemyRangedSystem extends EntitySystem {
         for (int i = 0; i < shooters.size(); i++) {
             Entity entity = shooters.get(i);
             Ranged ranged = RANGED.get(entity);
+            // A burst its last pull started finishes, whatever holds it now (Guns.follow).
+            guns.follow(entity);
             if (!ranged.enabled || Drivers.held(entity)) {
                 continue;
             }

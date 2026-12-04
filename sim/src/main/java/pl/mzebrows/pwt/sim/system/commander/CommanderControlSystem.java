@@ -220,12 +220,15 @@ public final class CommanderControlSystem extends IteratingSystem {
         }
         Spool spool = SPOOL.get(entity);
         follow(spool);
+        Intent intent = INTENT.get(entity);
+        // A started burst finishes whatever holds him - its own kick included - along where he aims now.
+        steer(entity, intent);
+        guns.follow(entity);
         if (Drivers.held(entity)) {
             // A press now is refused: it spends nothing and shows nothing. A spool is cut short, a lance ended (G0133).
             cutShort(spool);
             return;
         }
-        Intent intent = INTENT.get(entity);
         rememberMove(dash, intent);
         // He stands still while a lance fires: a press then is refused as it is while he is held (G0133).
         if (intent.dashPressed && !dash.running() && !spool.lancing() && launch(entity, intent, dash)) {
@@ -451,6 +454,17 @@ public final class CommanderControlSystem extends IteratingSystem {
             y = y / length * cap;
         }
         velocity.set(x, y);
+    }
+
+    /** Points what is left of his burst where he aims this tick: each shot leaves along his aim as it is fired. */
+    private void steer(Entity entity, Intent intent) {
+        Position position = POSITION.get(entity);
+        float toAimX = intent.aimX - position.x;
+        float toAimY = intent.aimY - position.y;
+        float distance = (float) Math.sqrt(toAimX * toAimX + toAimY * toAimY);
+        if (distance > EPSILON) {
+            guns.steer(entity, toAimX / distance, toAimY / distance);
+        }
     }
 
     /**
