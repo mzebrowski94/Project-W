@@ -23,6 +23,7 @@ import pl.mzebrows.pwt.sim.component.Intent;
 import pl.mzebrows.pwt.sim.component.Level;
 import pl.mzebrows.pwt.sim.component.Position;
 import pl.mzebrows.pwt.sim.component.Site;
+import pl.mzebrows.pwt.sim.component.Spool;
 import pl.mzebrows.pwt.sim.component.Tally;
 import pl.mzebrows.pwt.sim.component.Turret;
 import pl.mzebrows.pwt.sim.component.Vitality;
@@ -70,6 +71,7 @@ public final class ActionSystem extends EntitySystem {
 
     private static final ComponentMapper<Tally> TALLY = ComponentMapper.getFor(Tally.class);
     private static final ComponentMapper<Action> ACTION = ComponentMapper.getFor(Action.class);
+    private static final ComponentMapper<Spool> SPOOL = ComponentMapper.getFor(Spool.class);
     private static final ComponentMapper<Intent> INTENT = ComponentMapper.getFor(Intent.class);
     private static final ComponentMapper<Commander> COMMANDER = ComponentMapper.getFor(Commander.class);
     private static final ComponentMapper<Level> LEVEL = ComponentMapper.getFor(Level.class);
@@ -229,8 +231,9 @@ public final class ActionSystem extends EntitySystem {
             Entity crate = commander == null
                     ? null
                     : Reach.nearest(crates, commander, ACTION.get(commander).reach, ActionKind.OPEN_CRATE);
-            if (crate != null) {
-                Crates.open(crate, slot, tick);
+            if (crate != null && Crates.open(crate, slot, tick) && SPOOL.has(commander)) {
+                // Opening a crate cuts his spool short: nothing fires, nothing is spent (G0133).
+                SPOOL.get(commander).drop();
             }
         }
     }

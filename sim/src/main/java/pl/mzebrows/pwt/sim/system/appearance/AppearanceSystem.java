@@ -45,6 +45,7 @@ import pl.mzebrows.pwt.sim.component.Shock;
 import pl.mzebrows.pwt.sim.component.Slick;
 import pl.mzebrows.pwt.sim.component.Sling;
 import pl.mzebrows.pwt.sim.component.Slowed;
+import pl.mzebrows.pwt.sim.component.Spool;
 import pl.mzebrows.pwt.sim.component.Strain;
 import pl.mzebrows.pwt.sim.component.Strike;
 import pl.mzebrows.pwt.sim.component.Stunned;
@@ -74,6 +75,7 @@ public final class AppearanceSystem extends IteratingSystem {
     private static final ComponentMapper<Pop> POP = ComponentMapper.getFor(Pop.class);
     private static final ComponentMapper<Puff> PUFF = ComponentMapper.getFor(Puff.class);
     private static final ComponentMapper<Dash> DASH = ComponentMapper.getFor(Dash.class);
+    private static final ComponentMapper<Spool> SPOOL = ComponentMapper.getFor(Spool.class);
     private static final ComponentMapper<Commander> COMMANDER = ComponentMapper.getFor(Commander.class);
     private static final ComponentMapper<Appearance> APPEARANCE = ComponentMapper.getFor(Appearance.class);
     private static final ComponentMapper<Level> LEVEL = ComponentMapper.getFor(Level.class);
@@ -207,6 +209,7 @@ public final class AppearanceSystem extends IteratingSystem {
             appearance.burstFade = puff.left();
         }
         publishDash(entity, appearance, deltaTime);
+        publishSpool(entity, appearance, deltaTime);
         publishRiders(entity, appearance);
         if (DOOR.has(entity)) {
             // An opened door is seen sinking, its squares shrinking to nothing (G0069). A look only.
@@ -226,6 +229,28 @@ public final class AppearanceSystem extends IteratingSystem {
         appearance.dashY = dash.directionY;
         appearance.dashing = dash.running();
         appearance.dashAgo = dash.sinceTicks * deltaTime;
+    }
+
+    /**
+     * How far his spool has gone and how long it has been full, and the lance it fired: where from, which way, how far,
+     * and how long ago it ended (G0133). A look only.
+     */
+    private static void publishSpool(Entity entity, Appearance appearance, float deltaTime) {
+        if (!SPOOL.has(entity) || !WEAPON.has(entity)) {
+            return;
+        }
+        Spool spool = SPOOL.get(entity);
+        int full = WEAPON.get(entity).spoolTicks;
+        boolean spooling = spool.ticks > 0 && full > 0;
+        appearance.spool = spooling ? Math.min(1f, (float) spool.ticks / full) : 0f;
+        appearance.spoolFullAgo = spooling && spool.ticks >= full ? (spool.ticks - full) * deltaTime : -1f;
+        appearance.lancing = spool.lancing();
+        appearance.lanceX = spool.fromX;
+        appearance.lanceY = spool.fromY;
+        appearance.lanceAimX = spool.aimX;
+        appearance.lanceAimY = spool.aimY;
+        appearance.lanceReach = spool.reach;
+        appearance.lanceAgo = spool.sinceLanceTicks * deltaTime;
     }
 
     /** What it still carries on its back, and as what (G0074, pillar 5). */

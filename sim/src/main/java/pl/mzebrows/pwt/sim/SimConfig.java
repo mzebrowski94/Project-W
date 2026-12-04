@@ -19,6 +19,7 @@ import pl.mzebrows.pwt.sim.def.EmplacementKind;
 import pl.mzebrows.pwt.sim.def.FinaleKind;
 import pl.mzebrows.pwt.sim.def.GroundDef;
 import pl.mzebrows.pwt.sim.def.Harm;
+import pl.mzebrows.pwt.sim.def.LanceDef;
 import pl.mzebrows.pwt.sim.def.Look;
 import pl.mzebrows.pwt.sim.def.PerceptionDef;
 import pl.mzebrows.pwt.sim.def.PickupDef;
@@ -197,6 +198,35 @@ public record SimConfig(
         UpgradeDef.checkCatalogue(draft, stats, upgrades, pickups);
         BiomeDef.checkStock(biomes, pickups);
         WorkedSiteDef.checkGuards(workedSites, emplacements);
+        checkLances(weapons, tickSeconds);
+    }
+
+    /**
+     * A lance's shots pass through what they hit, and it fires at least one shot for every point it lands, so splitting
+     * its damage among them leaves none with nothing (G0133, G0054).
+     */
+    private static void checkLances(Defs<WeaponKind, WeaponDef> weapons, float tickSeconds) {
+        for (WeaponKind kind : WeaponKind.values()) {
+            LanceDef lance = weapons.of(kind).lance();
+            if (!lance.enabled()) {
+                continue;
+            }
+            WeaponDef gun = weapons.of(lance.gun());
+            if (!gun.pierces()) {
+                throw new IllegalArgumentException(
+                        kind + "'s lance fires " + lance.gun() + ", whose shots do not pierce: a lance goes through");
+            }
+            int shots = lance.shots(gun, tickSeconds);
+            if (lance.damage() < shots) {
+                throw new IllegalArgumentException(kind + "'s lance lands " + lance.damage() + " in all over " + shots
+                        + " shots: a shot that lands nothing is no shot");
+            }
+        }
+    }
+
+    /** This config with one gun changed, so a test can vary a single number without restating the gun. */
+    public SimConfig withWeapon(WeaponKind kind, UnaryOperator<WeaponDef> change) {
+        return withWeapons(weapons.map(kind, change));
     }
 
     /** The definition of one strain, for a system or a scenario that needs its numbers. */

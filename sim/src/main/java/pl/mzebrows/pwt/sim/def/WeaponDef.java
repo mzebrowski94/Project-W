@@ -71,6 +71,8 @@ import lombok.With;
  * @param muzzleClearance how much further clear of its holder's body its shots leave, past {@code sim.muzzleGap}, in world
  *     units; zero on every gun but one whose shot is on nobody's side and would go off on the man walking after it - the
  *     plasma cannon's orb (G0128)
+ * @param lance what it fires once its trigger has been held until it spools (G0133); {@link LanceDef#off()} for every
+ *     gun but the railgun
  */
 @With
 public record WeaponDef(
@@ -106,7 +108,8 @@ public record WeaponDef(
         float stepOff,
         int blastDamage,
         BeamDef beam,
-        float muzzleClearance) {
+        float muzzleClearance,
+        LanceDef lance) {
 
     /** The widest a cone may be before "roughly where it was pointed" stops meaning anything. */
     private static final float WIDEST_SPREAD = 180f;
@@ -222,7 +225,8 @@ public record WeaponDef(
                 0f,
                 0,
                 BeamDef.off(),
-                0f);
+                0f,
+                LanceDef.off());
     }
 
     /** True if what this gun hits keeps less of its speed for a while afterwards. */
@@ -271,6 +275,11 @@ public record WeaponDef(
     /** True if what it fires beams at what it passes (G0128). */
     public boolean beams() {
         return beam.enabled();
+    }
+
+    /** True if holding its trigger spools it towards a lance (G0133). */
+    public boolean spools() {
+        return lance.enabled();
     }
 
     /** True if what it fires goes off where it stops. */

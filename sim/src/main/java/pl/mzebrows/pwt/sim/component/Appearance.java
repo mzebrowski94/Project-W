@@ -189,6 +189,34 @@ public final class Appearance implements Component, Pool.Poolable {
     public float dashAgo;
 
     /**
+     * How far his spool has gone, in {@code [0, 1]}; zero while he is not spooling (G0133). Drawn as a ball growing in
+     * front of his muzzle, with streaks drawn in towards it.
+     */
+    public float spool;
+
+    /** How long ago, in seconds, his spool filled; negative while it is not full. Its flash is drawn from it. */
+    public float spoolFullAgo = -1f;
+
+    /**
+     * Whether a lance of his is firing (G0133), where it leaves from, which way it goes as a unit vector, and how far its
+     * first shot has got - the line its fade narrows along - and how long ago, in seconds, his last one ended. A look:
+     * the lance's shots draw themselves; the fade afterwards is the client's, from these.
+     */
+    public boolean lancing;
+
+    public float lanceX;
+
+    public float lanceY;
+
+    public float lanceAimX;
+
+    public float lanceAimY;
+
+    public float lanceReach;
+
+    public float lanceAgo;
+
+    /**
      * Whether the **down mark** is drawn over him (G0109): a commander who is down, for every player on every machine, for
      * as long as he is down. State, not a prompt - nothing on a machine hides it.
      */
@@ -307,6 +335,15 @@ public final class Appearance implements Component, Pool.Poolable {
         dashY = 0f;
         dashing = false;
         dashAgo = 0f;
+        spool = 0f;
+        spoolFullAgo = -1f;
+        lancing = false;
+        lanceX = 0f;
+        lanceY = 0f;
+        lanceAimX = 0f;
+        lanceAimY = 0f;
+        lanceReach = 0f;
+        lanceAgo = 0f;
         downMarked = false;
         redeployOpen = false;
         daze = 0f;

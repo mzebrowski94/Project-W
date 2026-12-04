@@ -75,6 +75,7 @@ final class ProvingPreview implements Disposable {
                 graphic.saw(),
                 graphic.orb(),
                 graphic.dash(),
+                graphic.lance(),
                 graphic.border(),
                 graphic.downMark(),
                 graphic.ui().motionScale());

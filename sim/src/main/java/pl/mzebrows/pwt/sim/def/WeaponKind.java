@@ -135,5 +135,10 @@ public enum WeaponKind {
      * What a sentry fires (G0129): a light, rapid gun on the players' side - a turret's kind of fire, lighter and a
      * little slower. No pickup grants it.
      */
-    SENTRY_GUN
+    SENTRY_GUN,
+    /**
+     * What a railgun's lance fires (G0133): the laser's kind of shot, a stream of them drawn back to the muzzle, that
+     * passes through anything alive and stops at scenery and rock. No pickup grants it.
+     */
+    RAILGUN_LANCE
 }

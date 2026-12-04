@@ -685,6 +685,26 @@ class SimConfigTest {
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
+    /** A lance goes through what it hits (G0133): one whose gun stops at the first thing is refused. */
+    @Test
+    void refusesALanceWhoseGunDoesNotPierce() {
+        SimConfig config = SimConfig.defaults();
+        WeaponKind gun = config.weapon(WeaponKind.RAILGUN).lance().gun();
+
+        assertThatThrownBy(() -> config.withWeapon(gun, def -> def.withPierceIntervalSeconds(0f)))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    /** Split among its shots, a lance landing fewer points than it fires shots would leave one landing nothing. */
+    @Test
+    void refusesALanceLandingLessThanAPointAShot() {
+        SimConfig config = SimConfig.defaults();
+
+        assertThatThrownBy(() -> config.withWeapon(
+                        WeaponKind.RAILGUN, def -> def.withLance(def.lance().withDamage(1))))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
     /** No outer saw, nothing for its carry to cross. */
     @Test
     void asksNoCarryOfAnOuterSawThatIsNotThere() {

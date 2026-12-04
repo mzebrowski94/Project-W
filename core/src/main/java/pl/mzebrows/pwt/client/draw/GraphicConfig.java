@@ -73,6 +73,7 @@ import pl.mzebrows.pwt.ui.layout.LayoutSpec;
  * @param saw how to draw a strike: a toothed polygon spinning as it rides its arc - each saw of a Chainsaw swing
  * @param orb how to draw an orb: its ring, flickering, and its dimming as its power is spent (G0128)
  * @param dash how to draw a dash: its thrusters and the puff it leaves (G0107)
+ * @param lance how to draw a spool - its ball, its streaks and its flash - and a lance's fade (G0133)
  * @param border how to draw the rim every commander has
  * @param downMark how to draw the down mark over a commander who is down (G0109)
  * @param returnArrows how to draw the arrows either side of a commander's return point, on his own machine (G0131)
@@ -133,6 +134,7 @@ public record GraphicConfig(
         SawMark saw,
         OrbMark orb,
         DashMark dash,
+        LanceMark lance,
         BorderMark border,
         DownMark downMark,
         ReturnArrowMark returnArrows,

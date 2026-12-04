@@ -51,6 +51,9 @@ public final class Guns {
     private static final ComponentMapper<Shake> SHAKE = ComponentMapper.getFor(Shake.class);
     private static final ComponentMapper<Handle> HANDLE = ComponentMapper.getFor(Handle.class);
 
+    /** How long a spool's slow lasts from the tick it was spooled on: this tick and the next (G0133). */
+    private static final int HELD_TICKS = 2;
+
     private final Spawner spawner;
     private final Modifiers modifiers;
     private final Rng scatter;
@@ -183,6 +186,47 @@ public final class Guns {
                     credit,
                     range);
         }
+    }
+
+    /**
+     * What holding a gun that spools costs its holder this tick (G0133): he keeps {@code keep} of his pace - a slow from
+     * the gun he holds, as the beam's is, never a stun - for this tick and the next, so it lets go almost as soon as he
+     * does. The other writer of a holder's own slow, beside {@link #spend}. A slow already on him at least as bad is
+     * left to run its own clock, so the spool never cuts glue or a hit down to its two ticks.
+     */
+    public void hold(Entity firer, float keep) {
+        if (!SLOWED.has(firer)) {
+            return;
+        }
+        Slowed slowed = SLOWED.get(firer);
+        if (slowed.factor() <= keep && slowed.remainingTicks >= HELD_TICKS) {
+            return;
+        }
+        slowed.apply(keep, HELD_TICKS);
+    }
+
+    /** A lance let go (G0133): it runs the whole heat bar to the stop, a reload drawn as the arc (G0058). */
+    public void spendLance(Entity firer) {
+        if (HEAT.has(firer)) {
+            HEAT.get(firer).spend(1f);
+        }
+    }
+
+    /**
+     * Shot {@code shot} of the {@code shots} the firer's gun's lance fires, along this way, flying {@code range}: the
+     * shot after a muzzle like every other, landing its share of the lance's damage - the gun's damage scale folded
+     * into the whole first, then split exactly, so the shots add up to it with nothing rounded (G0054, G0127).
+     *
+     * @return the shot, so the lance can follow its first
+     */
+    public Entity lanceShot(Entity firer, float aimX, float aimY, int credit, int shot, int shots, float range) {
+        Weapon weapon = WEAPON.get(firer);
+        long total = scaled(firer, weapon, weapon.lance.damage());
+        int share = (int) (total * (shot + 1) / shots - total * shot / shots);
+        Position at = POSITION.get(firer);
+        Muzzle.next(at.x, at.y, BODY.get(firer).radius, weapon, muzzleGap, aimX, aimY, muzzle);
+        return spawner.spawnLanceShot(
+                muzzle[0], muzzle[1], aimX, aimY, weapon.lance.gun(), share, FACTION.get(firer).side, credit, range);
     }
 
     /**

@@ -4,6 +4,7 @@ import com.badlogic.ashley.core.Component;
 import com.badlogic.gdx.utils.Pool;
 import pl.mzebrows.pwt.sim.def.BeamDef;
 import pl.mzebrows.pwt.sim.def.Harm;
+import pl.mzebrows.pwt.sim.def.LanceDef;
 import pl.mzebrows.pwt.sim.def.LimpetDef;
 import pl.mzebrows.pwt.sim.def.Look;
 import pl.mzebrows.pwt.sim.def.SlickDef;
@@ -146,6 +147,17 @@ public final class Weapon implements Component, Pool.Poolable {
     public LimpetDef limpet = LimpetDef.off();
 
     /**
+     * What it fires once its trigger has been held until it spools (G0133); {@link LanceDef#off()} for every gun but
+     * the railgun. The immutable record itself, as {@link #slicks} is. Read only by the commander's fire path.
+     */
+    public LanceDef lance = LanceDef.off();
+
+    /** How long its trigger is held before it has spooled, and how long its lance fires, in ticks; zero for none. */
+    public int spoolTicks;
+
+    public int lanceTicks;
+
+    /**
      * Which of the two it fires from next. Runtime state, like the cooldown, and meaningless on a
      * gun with one muzzle - where the offset is zero and both sides are the same point.
      */
@@ -191,6 +203,9 @@ public final class Weapon implements Component, Pool.Poolable {
         this.heatCoolPerSecond = def.heat().coolPerSecond();
         this.heatResumeBelow = def.heat().resumeBelow();
         this.limpet = def.limpet();
+        this.lance = def.lance();
+        this.spoolTicks = Ticks.of(def.lance().spoolSeconds(), tickSeconds);
+        this.lanceTicks = Ticks.of(def.lance().seconds(), tickSeconds);
         this.nextMuzzleRight = true;
         return this;
     }
@@ -239,6 +254,9 @@ public final class Weapon implements Component, Pool.Poolable {
         heatCoolPerSecond = 0f;
         heatResumeBelow = 0f;
         limpet = LimpetDef.off();
+        lance = LanceDef.off();
+        spoolTicks = 0;
+        lanceTicks = 0;
         nextMuzzleRight = true;
     }
 }

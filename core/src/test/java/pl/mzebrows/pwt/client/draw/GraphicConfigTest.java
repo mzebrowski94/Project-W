@@ -270,6 +270,7 @@ class GraphicConfigTest {
                         d.saw(),
                         d.orb(),
                         d.dash(),
+                        d.lance(),
                         d.border(),
                         d.downMark(),
                         d.returnArrows(),

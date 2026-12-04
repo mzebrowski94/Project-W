@@ -89,6 +89,7 @@ public final class Components {
                     Slither.class,
                     Slowed.class,
                     Speed.class,
+                    Spool.class,
                     Steering.class,
                     Strain.class,
                     Strike.class,

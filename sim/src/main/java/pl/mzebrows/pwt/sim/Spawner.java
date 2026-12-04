@@ -83,6 +83,7 @@ import pl.mzebrows.pwt.sim.component.Sling;
 import pl.mzebrows.pwt.sim.component.Slither;
 import pl.mzebrows.pwt.sim.component.Slowed;
 import pl.mzebrows.pwt.sim.component.Speed;
+import pl.mzebrows.pwt.sim.component.Spool;
 import pl.mzebrows.pwt.sim.component.Steering;
 import pl.mzebrows.pwt.sim.component.Strain;
 import pl.mzebrows.pwt.sim.component.Strike;
@@ -142,9 +143,12 @@ public final class Spawner {
 
     private final ImmutableArray<Entity> levels;
 
-    /** The shot every orb's beam fires (G0128), read in once: a gun nobody holds, so no entity carries it. */
-    @NotState("cache: the beam guns, read from the config at construction")
-    private final Map<WeaponKind, Weapon> beams = new EnumMap<>(WeaponKind.class);
+    /**
+     * The guns nobody holds that something else fires, read in once, so no entity carries them: what every orb's beam
+     * fires (G0128), and every lance (G0133).
+     */
+    @NotState("cache: the beam and lance guns, read from the config at construction")
+    private final Map<WeaponKind, Weapon> unheld = new EnumMap<>(WeaponKind.class);
 
     Spawner(PooledEngine engine, SimConfig config) {
         this.engine = engine;
@@ -153,7 +157,11 @@ public final class Spawner {
         for (WeaponKind kind : WeaponKind.values()) {
             if (config.weapon(kind).beams()) {
                 WeaponKind gun = config.weapon(kind).beam().gun();
-                beams.put(gun, new Weapon().set(gun, config.weapon(gun), config.tickSeconds()));
+                unheld.put(gun, new Weapon().set(gun, config.weapon(gun), config.tickSeconds()));
+            }
+            if (config.weapon(kind).spools()) {
+                WeaponKind gun = config.weapon(kind).lance().gun();
+                unheld.put(gun, new Weapon().set(gun, config.weapon(gun), config.tickSeconds()));
             }
         }
     }
@@ -269,6 +277,8 @@ public final class Spawner {
         entity.add(engine.createComponent(Slowed.class));
         // He starts full of dashes, and comes back full (G0107).
         entity.add(engine.createComponent(Dash.class));
+        // His trigger on a gun that spools, and the lance it fires (G0133).
+        entity.add(engine.createComponent(Spool.class));
         // What a body is made of does not depend on its side.
         entity.add(engine.createComponent(Bloat.class));
         entity.add(engine.createComponent(Shock.class));
@@ -1376,7 +1386,7 @@ public final class Spawner {
             Side side,
             int credit,
             long beamedFrom) {
-        Weapon beam = beams.get(gun);
+        Weapon beam = unheld.get(gun);
         if (beam == null) {
             throw new IllegalArgumentException(gun + " is no gun's beam");
         }
@@ -1384,6 +1394,27 @@ public final class Spawner {
                 x, y, directionX, directionY, beam, damage, beam.blastDamage, 0, side, credit, beam.projectileRange);
         shot.getComponent(Projectile.class).beamedFrom(beamedFrom);
         return shot;
+    }
+
+    /**
+     * Spawns one shot of a lance (G0133): a shot of {@code gun} along this way, on the firer's side, flying {@code
+     * range} - never past the lance's end - and landing {@code damage}, its share of the lance.
+     */
+    public Entity spawnLanceShot(
+            float x,
+            float y,
+            float directionX,
+            float directionY,
+            WeaponKind gun,
+            int damage,
+            Side side,
+            int credit,
+            float range) {
+        Weapon lance = unheld.get(gun);
+        if (lance == null) {
+            throw new IllegalArgumentException(gun + " is no gun's lance");
+        }
+        return spawnProjectile(x, y, directionX, directionY, lance, damage, lance.blastDamage, 0, side, credit, range);
     }
 
     /**

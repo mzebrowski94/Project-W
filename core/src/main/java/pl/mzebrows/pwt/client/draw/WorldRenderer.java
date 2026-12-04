@@ -173,6 +173,7 @@ public final class WorldRenderer implements Disposable {
     private final SawMark sawMark;
     private final OrbMark orbMark;
     private final DashMark dashMark;
+    private final LanceMark lanceMark;
     private final BorderMark borderMark;
     private final DownMark downMark;
 
@@ -396,6 +397,10 @@ public final class WorldRenderer implements Disposable {
                 } else {
                     shapes.rectLine(x, y, x + facingX * reach, y + facingY * reach, facingMark.widthFor(radius));
                 }
+            }
+            drawLanceFade(appearance);
+            if (appearance.spool > 0f && FACING.has(entity)) {
+                drawSpool(entity, x, y, radius, appearance, lead);
             }
             if (FlagMark.flies(appearance)) {
                 // Taken, not nearly taken (pillar 5): a ring and a flag in place of the full core.
@@ -1283,6 +1288,70 @@ public final class WorldRenderer implements Disposable {
                     thruster.tip(),
                     strength);
         }
+    }
+
+    /**
+     * A spool (G0133): a ball growing in front of his muzzle along the way he faces - this machine's aim for his own
+     * commander, as his facing mark is - streaks falling in on it from round him, and a flash bursting out of it as it
+     * fills.
+     */
+    private void drawSpool(
+            Entity entity, float x, float y, float radius, Appearance appearance, @Nullable LocalAim lead) {
+        float facingX = FACING.get(entity).x;
+        float facingY = FACING.get(entity).y;
+        if (lead != null && COMMANDER.has(entity) && lead.facing(COMMANDER.get(entity).slot, x, y, ahead)) {
+            facingX = ahead[0];
+            facingY = ahead[1];
+        }
+        LanceMark.Ball ball = lanceMark.ball();
+        float ballX = x + facingX * radius * ball.ahead();
+        float ballY = y + facingY * radius * ball.ahead();
+        LanceMark.Streaks streaks = lanceMark.streaks();
+        float from = streaks.from() * radius;
+        SCRATCH.set(streaks.color());
+        SCRATCH.a = streaks.color().a * appearance.spool;
+        shapes.setColor(SCRATCH);
+        for (int i = 0; i < streaks.count(); i++) {
+            float angle = MathUtils.PI2 * i / streaks.count() + pulseSeconds;
+            float outX = MathUtils.cos(angle);
+            float outY = MathUtils.sin(angle);
+            float near = from * (1f - streaks.fallen(i, pulseSeconds));
+            float far = Math.min(from, near + from * streaks.length());
+            shapes.rectLine(
+                    ballX + outX * near, ballY + outY * near, ballX + outX * far, ballY + outY * far, streaks.width());
+        }
+        float size = ball.radiusFor(appearance.spool);
+        shapes.setColor(ball.color());
+        shapes.circle(ballX, ballY, size, CIRCLE_SEGMENTS);
+        float flash = lanceMark.flash().strength(appearance.spoolFullAgo);
+        if (flash > 0f) {
+            SCRATCH.set(lanceMark.flash().color());
+            SCRATCH.a = lanceMark.flash().color().a * flash;
+            shapes.setColor(SCRATCH);
+            float grown = size * (1f + (lanceMark.flash().grow() - 1f) * (1f - flash));
+            drawOutline(ballX, ballY, grown, size * lanceMark.flash().width(), CIRCLE_SEGMENTS);
+        }
+    }
+
+    /**
+     * A lance once it has stopped landing anything (G0133): its line, from where it left as far as its first shot got,
+     * narrowing and fading. Cosmetic, read from what he publishes; every point of it is on the path a shot took.
+     */
+    private void drawLanceFade(Appearance appearance) {
+        float left = lanceMark.fade().left(appearance.lancing, appearance.lanceAgo);
+        if (left <= 0f || appearance.lanceReach <= 0f) {
+            return;
+        }
+        Color color = palette.colorFor(Look.LANCE, 0);
+        SCRATCH.set(color);
+        SCRATCH.a = color.a * left;
+        shapes.setColor(SCRATCH);
+        shapes.rectLine(
+                appearance.lanceX,
+                appearance.lanceY,
+                appearance.lanceX + appearance.lanceAimX * appearance.lanceReach,
+                appearance.lanceY + appearance.lanceAimY * appearance.lanceReach,
+                lanceMark.fade().width() * left);
     }
 
     /** One flame: a triangle with its base across the nozzle, pointing back, in this colour at this strength. */

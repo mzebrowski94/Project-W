@@ -341,6 +341,7 @@ public final class ScenarioScreen extends ScreenAdapter {
                 context.graphicConfig().saw(),
                 context.graphicConfig().orb(),
                 context.graphicConfig().dash(),
+                context.graphicConfig().lance(),
                 context.graphicConfig().border(),
                 context.graphicConfig().downMark(),
                 context.graphicConfig().ui().motionScale());

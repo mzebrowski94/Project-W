@@ -32,14 +32,17 @@ final class Crates {
     /**
      * Opens a crate for a slot, if nobody has it (G0056). {@code ActionSystem} opens in slot order, so two
      * presses on one tick go to the lower slot, and the higher one to the next crate in his reach.
+     *
+     * @return whether it opened for him
      */
-    static void open(Entity entity, int slot, long tick) {
+    static boolean open(Entity entity, int slot, long tick) {
         Crate crate = CRATE.get(entity);
         if (crate.open()) {
-            return;
+            return false;
         }
         crate.openedBy = slot;
         crate.openedOn = tick;
         crate.openerWounds = 0;
+        return true;
     }
 }

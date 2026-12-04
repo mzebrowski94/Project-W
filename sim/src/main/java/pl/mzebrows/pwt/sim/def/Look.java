@@ -149,6 +149,8 @@ public enum Look {
     ORB,
     /** One shot of an orb's beam (G0128): the laser's kind of line, green. */
     PLASMA_BEAM,
+    /** A shot of a railgun's lance (G0133): the laser's kind of line, the railgun's colour. */
+    LANCE,
     /** The circle an orb goes off in (G0128): an ordinary blast, drawn green. */
     ORB_BLAST,
     /** A spire's shot (G0113): a small pale-green bead. */
