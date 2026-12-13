@@ -92,7 +92,7 @@ Player one plays on keyboard and mouse, everyone else on a gamepad. The full lis
 | | Action | Keyboard & mouse | Gamepad (Xbox / PlayStation) |
 |---|---|---|---|
 | 🏃 | Move | `WASD` or arrows | Left stick |
-| 💨 | **Dash** - a short burst the way you are moving, not where you aim. Two charges (the purple pips on your panel), back one at a time; no invulnerability, and walls still stop you | **`Space`** or left **`Shift`** | **`B` / `R4`** |
+| 💨 | Dash | **`Space`** or left **`Shift`** | **`B` / `R4`** |
 | 🆙 | **Upgrades** - open the cards you have earned, then pick one | **`C`**, then `1`-`3` | **`Y` / `Triangle`**, then d-pad |
 | 🎯 | Aim and fire | Mouse, left button | Right stick, `RT` / `R2` |
 | 🗡️ | Hand strike | Mouse, right button | Right stick, `LT` / `L2` |
@@ -113,11 +113,12 @@ Requires JDK 25. Gradle comes from the wrapper.
 ./gradlew :sim:test               # run one module's tests: map, sim, net, ui or core
 ./gradlew spotlessApply build     # format, compile, lint and test everything - the full check
 ./gradlew lwjgl3:packageWinX64    # Windows build with Java bundled, in dist/
+./gradlew lwjgl3:packageLinuxX64  # Linux build with Java bundled, in dist/
 ```
 
 ### The relay
 
-The relay is the headless server that internet games meet through (ADR 0023). Players type its address on the
+The relay is the headless server that internet games meet through. Players type its address on the
 PLAY ONLINE page (SERVER IP, SERVER PORT) - no config file to edit.
 
 ```
